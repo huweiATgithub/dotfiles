@@ -1,0 +1,177 @@
+""" Common settings
+scriptencoding utf-8
+set encoding=utf-8
+set fileencoding=utf-8
+set number
+set relativenumber
+set showcmd
+set tabstop=4 shiftwidth=4 expandtab
+set termguicolors
+set nocompatible
+set smartcase
+set laststatus=0
+set scrolloff=5
+set listchars=tab:»-,trail:~,eol:$
+set cursorline
+" set cursorcolumn
+set showmode
+set incsearch
+set wildmenu
+set hlsearch
+
+
+syntax on
+filetype on
+filetype plugin on
+filetype indent on
+filetype plugin indent on
+
+if has('win32')
+    source ~\.vim\mswin.vim
+endif
+
+""" Plugins
+call plug#begin('~/.vim/plugged')
+Plug 'preservim/nerdtree'
+Plug 'vim-airline/vim-airline'
+Plug 'vim-airline/vim-airline-themes'
+Plug 'luochen1990/rainbow'
+Plug 'lervag/vimtex'
+Plug 'vim-scripts/argtextobj.vim'
+" Plug 'doums/darcula'
+Plug 'tpope/vim-surround'
+Plug 'tpope/vim-obsession'
+Plug 'easymotion/vim-easymotion'
+Plug 'morhetz/gruvbox'
+" Plug 'connorholyday/vim-snazzy'
+Plug 'ryanoasis/vim-devicons'
+Plug 'machakann/vim-highlightedyank'
+
+Plug 'sirver/ultisnips'
+" Plug 'honza/vim-snippets'
+Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+Plug 'junegunn/fzf.vim'
+Plug 'neoclide/coc.nvim', {'branch': 'release'}
+
+Plug 'liuchengxu/vim-which-key', { 'on': ['WhichKey', 'WhichKey!'] }
+" Plug 'Yggdroot/indentLine' " This plugin is not compatible with Conceal in
+" Vimtex
+Plug 'vim-scripts/ReplaceWithRegister'
+Plug 'tpope/vim-repeat'
+Plug 'preservim/nerdcommenter'
+Plug 'tpope/vim-commentary'
+Plug 'michaeljsmith/vim-indent-object'
+call plug#end()
+
+""" Plugin settings -----------------------
+let g:argtextobj_pairs="[:],(:),<:>"
+let g:EasyMotion_smartcase = 1
+let g:highlightedyank_highlight_duration = 1000
+
+""" Mappings
+nnoremap <Tab> >>
+nnoremap <S-Tab> <<
+nnoremap <Leader>o o<Esc>
+nnoremap <Leader>O O<Esc>
+nnoremap <Leader>i i_<Esc>r
+nnoremap <Leader>a a_<Esc>r
+nnoremap <A-Left> :bp<CR>
+nnoremap <A-Right> :bn<CR>
+inoremap <S-Tab> <Esc><<i
+
+
+map <Leader> <Plug>(easymotion-prefix)
+map <Leader>s <Plug>(easymotion-sn)
+map Y y$
+nnoremap <silent><expr> [b ':<C-U>' . v:count . 'bprev<CR>'
+nnoremap <silent><expr> ]b ':<C-U>' . v:count . 'bnext<CR>'
+nnoremap <silent> [B :bfirst<CR>
+nnoremap <silent> ]B :blast<CR>
+""" Common settings
+scriptencoding utf-8
+set encoding=utf-8
+set fileencoding=utf-8
+set number
+set relativenumber
+set showcmd
+set tabstop=4 shiftwidth=4 expandtab
+set termguicolors
+set nocompatible
+set smartcase
+set laststatus=0
+set scrolloff=5
+set listchars=tab:»-,trail:~,eol:$
+set cursorline
+" set cursorcolumn
+set showmode
+set incsearch
+set wildmenu
+set hlsearch
+
+
+syntax on
+filetype on
+filetype plugin on
+filetype indent on
+filetype plugin indent on
+
+source ~\.vim\mswin.vim
+
+""" Plugins
+call plug#begin('~/.vim/plugged')
+Plug 'preservim/nerdtree'
+Plug 'vim-airline/vim-airline'
+Plug 'vim-airline/vim-airline-themes'
+Plug 'luochen1990/rainbow'
+Plug 'lervag/vimtex'
+Plug 'vim-scripts/argtextobj.vim'
+" Plug 'doums/darcula'
+Plug 'tpope/vim-surround'
+Plug 'tpope/vim-obsession'
+Plug 'easymotion/vim-easymotion'
+Plug 'morhetz/gruvbox'
+" Plug 'connorholyday/vim-snazzy'
+Plug 'ryanoasis/vim-devicons'
+Plug 'machakann/vim-highlightedyank'
+
+Plug 'sirver/ultisnips'
+" Plug 'honza/vim-snippets'
+Plug 'junegunn/fzf', { 'do': { -> fzf#install() } }
+Plug 'junegunn/fzf.vim'
+Plug 'neoclide/coc.nvim', {'branch': 'release'}
+
+Plug 'liuchengxu/vim-which-key', { 'on': ['WhichKey', 'WhichKey!'] }
+" Plug 'Yggdroot/indentLine' " This plugin is not compatible with Conceal in
+" Vimtex
+Plug 'vim-scripts/ReplaceWithRegister'
+Plug 'tpope/vim-repeat'
+Plug 'preservim/nerdcommenter'
+Plug 'tpope/vim-commentary'
+Plug 'michaeljsmith/vim-indent-object'
+call plug#end()
+
+""" Plugin settings -----------------------
+let g:argtextobj_pairs="[:],(:),<:>"
+let g:EasyMotion_smartcase = 1
+let g:highlightedyank_highlight_duration = 1000
+
+""" Mappings
+nnoremap <Tab> >>
+nnoremap <S-Tab> <<
+nnoremap <Leader>o o<Esc>
+nnoremap <Leader>O O<Esc>
+nnoremap <Leader>i i_<Esc>r
+nnoremap <Leader>a a_<Esc>r
+nnoremap <A-Left> :bp<CR>
+nnoremap <A-Right> :bn<CR>
+inoremap <S-Tab> <Esc><<i
+
+
+map <Leader> <Plug>(easymotion-prefix)
+map <Leader>s <Plug>(easymotion-sn)
+map Y y$
+nnoremap <silent><expr> [b ':<C-U>' . v:count . 'bprev<CR>'
+nnoremap <silent><expr> ]b ':<C-U>' . v:count . 'bnext<CR>'
+nnoremap <silent> [B :bfirst<CR>
+nnoremap <silent> ]B :blast<CR>
+nnoremap <Leader>b :ls<CR>:b<Space>

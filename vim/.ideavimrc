@@ -1,0 +1,47 @@
+source ~\.vim\.vimrc_common
+""" idea special settings -------------------------
+set ideamarks
+set ideajoin
+
+""" VIM settings -------------------------
+set clipboard+=unnamed
+set display=truncate
+set visualbell
+set noerrorbells
+""" Mappings --------------------------------
+map <leader>r <Action>(RenameElement)
+
+""" handler settings -------------------------
+sethandler <S-Tab> a:vim
+sethandler <A-Left> a:ide
+sethandler <A-Right> a:ide
+sethandler <C-2> a:ide
+sethandler <C-;> a:vim
+sethandler <C-S-;> a:vim
+sethandler <C-A> a:ide
+sethandler <C-B> a:ide
+sethandler <C-C> a:vim
+sethandler <C-D> a:ide
+sethandler <C-E> a:ide
+sethandler <C-F> a:ide
+sethandler <C-G> a:ide
+sethandler <C-H> a:ide
+sethandler <C-I> a:vim
+sethandler <C-J> a:ide
+sethandler <C-K> a:vim
+sethandler <C-L> a:ide
+sethandler <C-M> a:vim
+sethandler <C-N> a:vim
+sethandler <C-O> a:vim
+sethandler <C-P> a:vim
+sethandler <C-Q> a:vim
+sethandler <C-R> a:vim
+sethandler <C-S> a:ide
+sethandler <C-T> a:vim
+sethandler <C-U> a:vim
+sethandler <C-V> a:ide
+sethandler <C-W> a:vim
+sethandler <C-X> a:ide
+sethandler <C-Z> a:vim
+sethandler <C-[> a:ide
+sethandler <C-]> a:ide
