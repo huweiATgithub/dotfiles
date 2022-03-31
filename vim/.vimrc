@@ -1,7 +1,10 @@
 """ Including common settings
-source ~\.vim\.vimrc_common
+let USERHOME=expand("~")
+let VIMHOME=USERHOME . "/.vim"
+
+source "~/.vim/.vimrc_common"
 set spell
-set spellfile=~\.vim\spell\en.utf-8.add
+set spellfile=~/.vim/spell/en.utf-8.add
 for key in ['<Up>', '<Down>', '<Left>', '<Right>']
   exec 'noremap' key '<Nop>'
   exec 'inoremap' key '<Nop>'
@@ -11,28 +14,36 @@ endfor
 """ UI
 colorscheme gruvbox
 if has("nvim")
-    set guifont=PragmataPro\ Mono\ Liga:h18
+    if has("win32")
+        set guifont=PragmataPro\ Mono\ Liga:h18
+    endif
 else
     " set guifont=JetBrains\ Mono:h14   " :cANSI:qDRAFT
     " set guifont=JetBrainsMono\ NF:h14   " :cANSI:qDRAFT
     " set guifont=PragmataPro\ Liga:h14   " :cANSI:qDRAFT " this form lack
     " NertFont support for Mono Version while vim doesn't support non-Mono font
-    set guifont=FiraCode\ NF:h14
-    " set guifont=PragmataProMono\ Nerd\ Font:h14
+    if has("win32")
+        set guifont=FiraCode\ NF:h14
+    endif
+        " set guifont=PragmataProMono\ Nerd\ Font:h14
 endif
 
 """ Key mappings
 nnoremap <leader><leader>src :source $MYVIMRC<CR>
 nnoremap <leader><leader>rrc :view $MYVIMRC<CR>
 nnoremap <leader><leader>erc :edit $MYVIMRC<CR>
-nnoremap <leader><leader>crc :edit ~\.vim\.vimrc_common<CR>
+nnoremap <leader><leader>crc :edit ~/.vim/.vimrc_common<CR>
 
 """ Python
-if has("nvim")
-    let g:python3_host_prog  = '~\Miniconda3\envs\vim\python'
+if has("win32") 
+    if has("nvim")
+        let g:python3_host_prog  = '~/Miniconda3/envs/vim/python'
+    else
+        set pythonthreedll=~/Miniconda3/envs/vim/python39.dll
+        set pythonthreehome=~/Miniconda3/envs/vim
+    endif
 else
-    set pythonthreedll=~\Miniconda3\envs\vim\python39.dll
-    set pythonthreehome=~\Miniconda3\envs\vim
+
 endif
 
 """ GUI-Settings
@@ -95,12 +106,14 @@ let g:rainbow_active = 1
 """ Vim-Tex
 let g:tex_flavor = 'latex'
 if has("nvim")
-    let g:vimtex_compiler_progname = 'C:\Users\huwei\Miniconda3\envs\vim\Scripts\nvr.exe'
-    " let g:vimtex_compiler_progname = printf('C:\Users\huwei\Miniconda3\envs\vim\Scripts\nvr.exe --servername %s', v:servername)
+    let g:vimtex_compiler_progname = '~/Miniconda3/envs/vim/Scripts/nvr.exe'
+    " let g:vimtex_compiler_progname = printf('C:/Users/huwei/Miniconda3/envs/vim/Scripts/nvr.exe --servername %s', v:servername)
 endif
-let g:vimtex_view_general_viewer = 'C:\Users\huwei\AppData\Local\SumatraPDF\SumatraPDF.exe'
+if has("win32")
+let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
 let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
 let g:vimtex_view_general_options_latexmk = '-reuse-instance'
+    endif
 let g:vimtex_quickfix_open_on_warning = 0
 let g:vimtex_format_enabled = 1
 let g:vimtex_fold_enabled = 1

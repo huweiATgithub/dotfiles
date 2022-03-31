@@ -115,7 +115,6 @@ filetype plugin on
 filetype indent on
 filetype plugin indent on
 
-source ~\.vim\mswin.vim
 
 """ Plugins
 call plug#begin('~/.vim/plugged')

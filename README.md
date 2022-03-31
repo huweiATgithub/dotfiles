@@ -12,6 +12,13 @@
 ### Plugins configurations
 - [Ultrasnips](vim/.vim/Usnippets)
 
+# Scripts development
+- Deploy vim configurations in linux
+    - Vim will automatically configure through the .vimrc file in the Home directory
+    - Installation of color-scheme?
+    - Installation of plugins?
+- Deploy nvim?
+- ideavim will also respect the .ideavimrc file automatically.
 
 # TODO
 - Deploy scripts (Windows, Linux) that configure related software according to these dotfiles.
