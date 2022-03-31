@@ -2,7 +2,7 @@
 let USERHOME=expand("~")
 let VIMHOME=USERHOME . "/.vim"
 
-source "~/.vim/.vimrc_common"
+source ~/.vim/.vimrc_common
 set spell
 set spellfile=~/.vim/spell/en.utf-8.add
 for key in ['<Up>', '<Down>', '<Left>', '<Right>']
@@ -110,10 +110,10 @@ if has("nvim")
     " let g:vimtex_compiler_progname = printf('C:/Users/huwei/Miniconda3/envs/vim/Scripts/nvr.exe --servername %s', v:servername)
 endif
 if has("win32")
-let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
-let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
+    let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
+    let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
+endif
 let g:vimtex_view_general_options_latexmk = '-reuse-instance'
-    endif
 let g:vimtex_quickfix_open_on_warning = 0
 let g:vimtex_format_enabled = 1
 let g:vimtex_fold_enabled = 1
@@ -145,6 +145,9 @@ let g:UltiSnipsSnippetStorageDirectoryForUltiSnipsEdit = "~/.vim/Usnippets"
 """ COC
 inoremap <silent><expr> <cr> pumvisible() ? coc#_select_confirm()
                               \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+if !executable("node")
+    let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
+endif
 
 """ DevIcons
 let g:WebDevIconsNerdTreeAfterGlyphPadding = ''
