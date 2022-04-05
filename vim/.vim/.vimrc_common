@@ -26,9 +26,7 @@ filetype plugin on
 filetype indent on
 filetype plugin indent on
 
-if has('win32')
-    source ~\.vim\mswin.vim
-endif
+source ~/.vim/mswin.vim
 
 """ Plugins
 call plug#begin('~/.vim/plugged')
