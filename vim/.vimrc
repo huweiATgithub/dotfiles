@@ -112,8 +112,8 @@ endif
 if has("win32")
     let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
     let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
+    let g:vimtex_view_general_options_latexmk = '-reuse-instance'
 endif
-let g:vimtex_view_general_options_latexmk = '-reuse-instance'
 let g:vimtex_quickfix_open_on_warning = 0
 let g:vimtex_format_enabled = 1
 let g:vimtex_fold_enabled = 1
