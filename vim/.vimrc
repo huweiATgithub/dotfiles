@@ -187,36 +187,3 @@ call NERDTreeHighlightFile('bashprofile', 'Gray', 'none', '#686868', '#151515')
 command! LoadSession if filereadable(expand("~/.vim/session.vim", 1)) | source ~/.vim/session.vim
     \ | else | Obsession ~/.vim/session.vim | endif
 autocmd VimEnter * nested LoadSession
-
-"""
-function! SaveWithDateToUnamed(filename, filedir)
-    let allBuf = getbufinfo()
-    let bufinfo = allBuf[-1]
-    if ( len(bufinfo.name) == 0 ) && ( bufinfo.listed == 1 ) && ( len(allBuf) > 1 || bufinfo.bufnr != 1 )
-        " if there is more than one buffer, we believe it is what we manually
-        " added. Or if the buffer number is not 1.
-        let l:filename = fnameescape(a:filedir . fnamemodify(a:filename, ':r') . strftime("%y%m%d_%H%M"))
-        " execute string(bufinfo.bufnr) . "w " . l:filename " As we are in
-        " BufAdd stage, current buffer is still the previous one. We cannot
-        " save it.
-        execute string(bufinfo.bufnr) . "bw"
-        echom printf("wiped %s: %s!", bufinfo.bufnr, bufinfo.name)
-        execute "e " . l:filename
-    endif
-    " if len(expand("%:t")) == 0 && len(getbufinfo({'buflisted':1})) > 1 " we will save No Name Buffer only if there is also other buffer there.
-        " " When vim enter, it will create an empty buffer, which we will not save.
-        " let l:filename = fnameescape(a:filedir . fnamemodify(a:filename, ':r') . strftime("%y%m%d_%H%M"))
-        " execute "save " . l:filename
-        " execute "bw #"
-    " endif
-endfunction
-" We don't use BufNew event as at that time, the buffer is not yet created we
-" cannot get the created buffer's info.
-" BufAdd might be a better choice.
-" autocmd BufEnter * call SaveWithDateToUnamed("unnamed", "~\\.vim\\unnamed\\")
-autocmd BufAdd * call SaveWithDateToUnamed("unnamed", "~\\.vim\\unnamed\\") " This will replace all unnamed, manually added,  listed buffer with a `named` one.
-" TODO: need to make another autocmd that delete saved unnamed file if they
-" are saved to another place.
-" TODO: need to exclude NERDTree from creating new file.
-" TODO: need to exclude FZF in Vimtex from creating new file.
-" TODO: need to exclude checkhealth 
