@@ -18,7 +18,6 @@ end
 function! SetServerName()
     let nvim_server_file = g:VIMHOME . "/curnvimserver.txt"
     let cmd = printf("echo %s > %s", v:servername, nvim_server_file)
-    echo cmd
     call system(cmd)
 endfunction
 

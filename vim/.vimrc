@@ -106,13 +106,20 @@ let g:rainbow_active = 1
 """ Vim-Tex
 let g:tex_flavor = 'latex'
 if has("nvim")
-    let g:vimtex_compiler_progname = '~/Miniconda3/envs/vim/Scripts/nvr.exe'
-    " let g:vimtex_compiler_progname = printf('C:/Users/huwei/Miniconda3/envs/vim/Scripts/nvr.exe --servername %s', v:servername)
+    if has("win32")
+        let g:vimtex_compiler_progname = '~/Miniconda3/envs/vim/Scripts/nvr.exe'
+    else
+        let g:vimtex_compiler_progname = 'nvr'
+    endif
 endif
 if has("win32")
+    """ In windows, let us configure the viewer through the general interface.
     let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
     let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
     let g:vimtex_view_general_options_latexmk = '-reuse-instance'
+else
+    """ In linux, zathura is the supported viewer. We simply set the view method.
+    let g:vimtex_view_method = 'zathura'
 endif
 let g:vimtex_quickfix_open_on_warning = 0
 let g:vimtex_format_enabled = 1
@@ -214,7 +221,11 @@ endfunction
 " cannot get the created buffer's info.
 " BufAdd might be a better choice.
 " autocmd BufEnter * call SaveWithDateToUnamed("unnamed", "~\\.vim\\unnamed\\")
-autocmd BufAdd * call SaveWithDateToUnamed("unnamed", "~\\.vim\\unnamed\\") " This will replace all unnamed, manually added,  listed buffer with a `named` one.
+if has("win32")
+    autocmd BufAdd * call SaveWithDateToUnamed("unnamed", "~\\.vim\\unnamed\\") " This will replace all unnamed, manually added,  listed buffer with a `named` one.
+else
+    autocmd BufAdd * call SaveWithDateToUnamed("unnamed", "~/.vim/unnamed/") " This will replace all unnamed, manually added,  listed buffer with a `named` one.
+endif
 " TODO: need to make another autocmd that delete saved unnamed file if they
 " are saved to another place.
 " TODO: need to exclude NERDTree from creating new file.
