@@ -28,6 +28,23 @@ filetype plugin indent on
 
 source ~/.vim/mswin.vim
 
+""" Key Mappings
+nnoremap <Tab> >>
+nnoremap <S-Tab> <<
+nnoremap <Leader>o o<Esc>
+nnoremap <Leader>O O<Esc>
+nnoremap <Leader>i i_<Esc>r
+nnoremap <Leader>a a_<Esc>r
+nnoremap <A-Left> :bp<CR>
+nnoremap <A-Right> :bn<CR>
+inoremap <S-Tab> <Esc><<i
+map Y y$
+nnoremap <silent><expr> [b ':<C-U>' . v:count . 'bprev<CR>'
+nnoremap <silent><expr> ]b ':<C-U>' . v:count . 'bnext<CR>'
+nnoremap <silent> [B :bfirst<CR>
+nnoremap <silent> ]B :blast<CR>
+nnoremap <Leader>b :ls<CR>:b<Space>
+
 """ Plugins 
 " Note that the plugin indentLine that showing vertical lines for indent is not compatible with vimtex 
 call plug#begin('~/.vim/plugged')
@@ -55,30 +72,12 @@ Plug 'tpope/vim-commentary'
 Plug 'michaeljsmith/vim-indent-object'
 call plug#end()
 
-
-""" Key Mappings
-nnoremap <Tab> >>
-nnoremap <S-Tab> <<
-nnoremap <Leader>o o<Esc>
-nnoremap <Leader>O O<Esc>
-nnoremap <Leader>i i_<Esc>r
-nnoremap <Leader>a a_<Esc>r
-nnoremap <A-Left> :bp<CR>
-nnoremap <A-Right> :bn<CR>
-inoremap <S-Tab> <Esc><<i
-map Y y$
-nnoremap <silent><expr> [b ':<C-U>' . v:count . 'bprev<CR>'
-nnoremap <silent><expr> ]b ':<C-U>' . v:count . 'bnext<CR>'
-nnoremap <silent> [B :bfirst<CR>
-nnoremap <silent> ]B :blast<CR>
-nnoremap <Leader>b :ls<CR>:b<Space>
-
 """ Plugin settings -----------------------
 let g:argtextobj_pairs="[:],(:),<:>"
 let g:EasyMotion_smartcase = 1
 let g:highlightedyank_highlight_duration = 1000
 
-""" EasyMotion
+""" Plugin-EasyMotion
 map <Leader> <Plug>(easymotion-prefix)
 map <Leader>s <Plug>(easymotion-sn)
 let g:EasyMotion_smartcase = 1

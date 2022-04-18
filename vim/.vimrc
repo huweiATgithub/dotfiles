@@ -1,15 +1,9 @@
-""" Including common settings
+""" Include common settings
 let USERHOME=expand("~")
 let VIMHOME=USERHOME . "/.vim"
-
 source ~/.vim/.vimrc_common
 set spell
 set spellfile=~/.vim/spell/en.utf-8.add
-for key in ['<Up>', '<Down>', '<Left>', '<Right>']
-  exec 'noremap' key '<Nop>'
-  exec 'inoremap' key '<Nop>'
-  exec 'cnoremap' key '<Nop>'
-endfor
 
 """ UI
 colorscheme gruvbox
@@ -27,26 +21,7 @@ else
     endif
         " set guifont=PragmataProMono\ Nerd\ Font:h14
 endif
-
-""" Key mappings
-nnoremap <leader><leader>src :source $MYVIMRC<CR>
-nnoremap <leader><leader>rrc :view $MYVIMRC<CR>
-nnoremap <leader><leader>erc :edit $MYVIMRC<CR>
-nnoremap <leader><leader>crc :edit ~/.vim/.vimrc_common<CR>
-
-""" Python
-if has("win32") 
-    if has("nvim")
-        let g:python3_host_prog  = '~/Miniconda3/envs/vim/python'
-    else
-        set pythonthreedll=~/Miniconda3/envs/vim/python39.dll
-        set pythonthreehome=~/Miniconda3/envs/vim
-    endif
-else
-
-endif
-
-""" GUI-Settings
+" GUI-Settings
 if has("gui")
   autocmd GUIEnter * set vb t_vb=
 endif
@@ -55,6 +30,28 @@ set guioptions-=m
 set guioptions-=L
 set guioptions-=r
 set guioptions-=b
+
+""" Key mappings
+nnoremap <leader><leader>src :source $MYVIMRC<CR>
+nnoremap <leader><leader>rrc :view $MYVIMRC<CR>
+nnoremap <leader><leader>erc :edit $MYVIMRC<CR>
+nnoremap <leader><leader>crc :edit ~/.vim/.vimrc_common<CR>
+" Discourage the usage of Arrows
+for key in ['<Up>', '<Down>', '<Left>', '<Right>']
+  exec 'noremap' key '<Nop>'
+  exec 'inoremap' key '<Nop>'
+  exec 'cnoremap' key '<Nop>'
+endfor
+
+""" Python-executable-config-for-windows
+if has("win32") 
+    if has("nvim")
+        let g:python3_host_prog  = '~/Miniconda3/envs/vim/python'
+    else
+        set pythonthreedll=~/Miniconda3/envs/vim/python39.dll
+        set pythonthreehome=~/Miniconda3/envs/vim
+    endif
+endif
 
 """ Plugin-Airline
 set ambiwidth=double
@@ -70,40 +67,36 @@ let g:airline#extensions#tabline#tab_nr_type = 2 " splits and tab number
 let g:airline#extensions#tabline#exclude_preview = 1
 let g:airline#extensions#tabline#fnamemod = ':t'
 
-""" Plugin-indentLine
-" let g:indent_guides_guide_size = 1
-" let g:indent_guides_start_level = 2
-
 """ Plugin-Rainbow
 " 1. vscode default 2. author default 3. vscode show
 "   \   'guifgs': ['#B21212', '#1B9CED','#FFFC00'],
 "   \   'guifgs': ['royalblue3', 'darkorange3', 'seagreen3', 'firebrick'],
 "   \   'guifgs': ['#C186BF', '#268EDB','#F79318'],
-    let g:rainbow_conf = {
-    \   'guifgs': ['#C186BF', '#268EDB','#F79318'],
-    \   'ctermfgs': ['lightblue', 'lightyellow', 'lightcyan', 'lightmagenta'],
-    \   'operators': '_,_',
-    \   'parentheses': ['start=/(/ end=/)/ fold', 'start=/\[/ end=/\]/ fold', 'start=/{/ end=/}/ fold'],
-    \   'separately': {
-    \       '*': {},
-    \       'tex': {
-    \           'parentheses': ['start=/(/ end=/)/', 'start=/\[/ end=/\]/'],
-    \       },
-    \       'lisp': {
-    \           'guifgs': ['royalblue3', 'darkorange3', 'seagreen3', 'firebrick', 'darkorchid3'],
-    \       },
-    \       'vim': {
-    \           'parentheses': ['start=/(/ end=/)/', 'start=/\[/ end=/\]/', 'start=/{/ end=/}/ fold', 'start=/(/ end=/)/ containedin=vimFuncBody', 'start=/\[/ end=/\]/ containedin=vimFuncBody', 'start=/{/ end=/}/ fold containedin=vimFuncBody'],
-    \       },
-    \       'html': {
-    \           'parentheses': ['start=/\v\<((area|base|br|col|embed|hr|img|input|keygen|link|menuitem|meta|param|source|track|wbr)[ >])@!\z([-_:a-zA-Z0-9]+)(\s+[-_:a-zA-Z0-9]+(\=("[^"]*"|'."'".'[^'."'".']*'."'".'|[^ '."'".'"><=`]*))?)*\>/ end=#</\z1># fold'],
-    \       },
-    \       'css': 0,
-    \   }
-    \}
+let g:rainbow_conf = {
+\   'guifgs': ['#C186BF', '#268EDB','#F79318'],
+\   'ctermfgs': ['lightblue', 'lightyellow', 'lightcyan', 'lightmagenta'],
+\   'operators': '_,_',
+\   'parentheses': ['start=/(/ end=/)/ fold', 'start=/\[/ end=/\]/ fold', 'start=/{/ end=/}/ fold'],
+\   'separately': {
+\       '*': {},
+\       'tex': {
+\           'parentheses': ['start=/(/ end=/)/', 'start=/\[/ end=/\]/'],
+\       },
+\       'lisp': {
+\           'guifgs': ['royalblue3', 'darkorange3', 'seagreen3', 'firebrick', 'darkorchid3'],
+\       },
+\       'vim': {
+\           'parentheses': ['start=/(/ end=/)/', 'start=/\[/ end=/\]/', 'start=/{/ end=/}/ fold', 'start=/(/ end=/)/ containedin=vimFuncBody', 'start=/\[/ end=/\]/ containedin=vimFuncBody', 'start=/{/ end=/}/ fold containedin=vimFuncBody'],
+\       },
+\       'html': {
+\           'parentheses': ['start=/\v\<((area|base|br|col|embed|hr|img|input|keygen|link|menuitem|meta|param|source|track|wbr)[ >])@!\z([-_:a-zA-Z0-9]+)(\s+[-_:a-zA-Z0-9]+(\=("[^"]*"|'."'".'[^'."'".']*'."'".'|[^ '."'".'"><=`]*))?)*\>/ end=#</\z1># fold'],
+\       },
+\       'css': 0,
+\   }
+\}
 let g:rainbow_active = 1
 
-""" Vim-Tex
+""" Plugin-VimTex
 let g:tex_flavor = 'latex'
 if has("nvim")
     if has("win32")
@@ -129,7 +122,7 @@ set conceallevel=2
 let g:tex_conceal= "abdmgs"
 nnoremap <localleader>lf :call vimtex#fzf#run()<cr>
 
-""" NerdCommenter
+""" Plugin-NerdCommenter
 let g:NERDSpaceDelims = 1 " add space after comment
 let g:NERDCompactSexyComs = 1
 let g:NERDCommentEmptyLines = 1
@@ -138,25 +131,25 @@ let g:NERDToggleCheckAllLines = 1
 " nmap <C-/> <Plug>NERDCommenterToggle
 " vmap <C-/> <Plug>NERDCommenterToggle<CR>gv
 
-""" FZF
+""" Plugin-FZF
 let g:fzf_layout = {'window': {'width': 0.9, 'height': 0.85} }
 let g:fzf_preview_window = ''
 
-""" UltiSnips
+""" Plugin-UltiSnips
 let g:UltiSnipsExpandTrigger = '<tab>'
 let g:UltiSnipsJumpForwardTrigger = '<tab>'
 let g:UltiSnipsJumpBackwardTrigger = '<s-tab>'
 let g:UltiSnipsSnippetDirectories = [$HOME.'/.vim/Usnippets']
 let g:UltiSnipsSnippetStorageDirectoryForUltiSnipsEdit = "~/.vim/Usnippets"
 
-""" COC
+""" Plugin-COC
 inoremap <silent><expr> <cr> pumvisible() ? coc#_select_confirm()
                               \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
 if !executable("node")
     let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
 endif
 
-""" DevIcons -- provide many fancy icons
+""" Plugin-DevIcons
 if $TERM==""
     let g:WebDevIconsNerdTreeAfterGlyphPadding = ''
     let g:DevIconsEnableFoldersOpenClose = 1
@@ -170,7 +163,7 @@ else
     let g:webdevicons_enable = 0
 endif
 
-""" NERDTree File highlighting
+""" Plugin-NERDTree File highlighting
 function! NERDTreeHighlightFile(extension, fg, bg, guifg, guibg)
  exec 'autocmd FileType nerdtree highlight ' . a:extension .' ctermbg='. a:bg .' ctermfg='. a:fg .' guibg='. a:guibg .' guifg='. a:guifg
  exec 'autocmd FileType nerdtree syn match ' . a:extension .' #^\s\+.*'. a:extension .'$#'
@@ -194,7 +187,7 @@ call NERDTreeHighlightFile('gitignore', 'Gray', 'none', '#686868', '#151515')
 call NERDTreeHighlightFile('bashrc', 'Gray', 'none', '#686868', '#151515')
 call NERDTreeHighlightFile('bashprofile', 'Gray', 'none', '#686868', '#151515')
 
-"""
+""" Restore last open files
 command! LoadSession if filereadable(expand("~/.vim/session.vim", 1)) | source ~/.vim/session.vim
     \ | else | Obsession ~/.vim/session.vim | endif
 if $TERM == ""
