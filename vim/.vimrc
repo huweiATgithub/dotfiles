@@ -57,6 +57,14 @@ endif
 set ambiwidth=double
 let g:airline_theme='bubblegum'
 let g:airline_powerline_fonts = 1
+if !exists('g:airline_symbols')
+    let g:airline_symbols = {}
+endif
+let g:airline_symbols.linenr = ' Ln '
+let g:airline_symbols.colnr = 'Col '
+let g:airline_symbols.whitespace = ' '
+let g:airline_symbols.maxlinenr = ' '
+
 let g:airline#extensions#tabline#enabled = 1
 let g:airline#extensions#tabline#left_sep = ' '
 let g:airline#extensions#tabline#left_alt_sep = '|'
