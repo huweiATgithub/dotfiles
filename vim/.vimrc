@@ -156,15 +156,19 @@ if !executable("node")
     let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
 endif
 
-""" DevIcons
-let g:WebDevIconsNerdTreeAfterGlyphPadding = ''
-let g:DevIconsEnableFoldersOpenClose = 1
-let g:WebDevIconsTabAirLineBeforeGlyphPadding = ' '
-let g:WebDevIconsNerdTreeGitPluginForceVAlign = 1
-let g:webdevicons_conceal_nerdtree_brackets = 1
-let g:WebDevIconsUnicodeGlyphDoubleWidth = 0
-let g:WebDevIconsUnicodeDecorateFileNodes = 0
-let g:DevIconsEnableFolderPatternMatching = 1
+""" DevIcons -- provide many fancy icons
+if $TERM==""
+    let g:WebDevIconsNerdTreeAfterGlyphPadding = ''
+    let g:DevIconsEnableFoldersOpenClose = 1
+    let g:WebDevIconsTabAirLineBeforeGlyphPadding = ' '
+    let g:WebDevIconsNerdTreeGitPluginForceVAlign = 1
+    let g:webdevicons_conceal_nerdtree_brackets = 1
+    let g:WebDevIconsUnicodeGlyphDoubleWidth = 0
+    let g:WebDevIconsUnicodeDecorateFileNodes = 0
+    let g:DevIconsEnableFolderPatternMatching = 1
+else
+    let g:webdevicons_enable = 0
+endif
 
 """ NERDTree File highlighting
 function! NERDTreeHighlightFile(extension, fg, bg, guifg, guibg)
@@ -193,4 +197,6 @@ call NERDTreeHighlightFile('bashprofile', 'Gray', 'none', '#686868', '#151515')
 """
 command! LoadSession if filereadable(expand("~/.vim/session.vim", 1)) | source ~/.vim/session.vim
     \ | else | Obsession ~/.vim/session.vim | endif
-autocmd VimEnter * nested LoadSession
+if $TERM == ""
+    autocmd VimEnter * nested LoadSession
+endif
