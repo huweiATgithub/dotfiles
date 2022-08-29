@@ -60,11 +60,13 @@ let g:airline_powerline_fonts = 1
 if !exists('g:airline_symbols')
     let g:airline_symbols = {}
 endif
+" some special symbols in default airline might not available even after installing the powerline fonts
+" To make things symbol as well as for personal taste, we decide to adjust symbols as follows.
 let g:airline_symbols.linenr = ' Ln '
 let g:airline_symbols.colnr = 'Col '
 let g:airline_symbols.whitespace = ' '
 let g:airline_symbols.maxlinenr = ' '
-
+" extension-tabline
 let g:airline#extensions#tabline#enabled = 1
 let g:airline#extensions#tabline#left_sep = ' '
 let g:airline#extensions#tabline#left_alt_sep = '|'
@@ -151,7 +153,12 @@ let g:UltiSnipsSnippetDirectories = [$HOME.'/.vim/Usnippets']
 let g:UltiSnipsSnippetStorageDirectoryForUltiSnipsEdit = "~/.vim/Usnippets"
 
 """ Plugin-COC
-inoremap <silent><expr> <cr> pumvisible() ? coc#_select_confirm()
+inoremap <silent><expr> <TAB>
+      \ coc#pum#visible() ? coc#pum#next(1) :
+      \ CheckBackspace() ? "\<Tab>" :
+      \ coc#refresh()
+inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
+inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm()
                               \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
 if !executable("node")
     let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
