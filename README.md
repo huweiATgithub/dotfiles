@@ -23,3 +23,4 @@
 # TODO
 - Deploy scripts (Windows, Linux) that configure related software according to these dotfiles.
 - Add Zsh dotfile
+- Add Tmux conf
