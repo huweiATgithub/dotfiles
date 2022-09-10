@@ -7,3 +7,6 @@ cp "$SCRIPT_DIR/init.vim" "$HOME/.config/nvim/"
 # Install Plugin Manager
 curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
     https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+
+# Install Plugins (see https://github.com/junegunn/vim-plug/issues/225)
+nvim --headless +PlugInstall +qall

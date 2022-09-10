@@ -20,7 +20,7 @@ Configuration for running vim. They will also be loaded by neovim and ideavim.
 ## Linux (Ubuntu)
 - Vim: [vim/deploy.sh](vim/deploy.sh)
     - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
-    - [ ] Installation of plugins
+    - [x] Installation of plugins. Use nvim to install is the easiest one. (Also we silent the selection of colorscheme, see the [issue](https://github.com/junegunn/vim-plug/issues/225))
     - [ ] Installation of vim
     - [x] Plugin's extra configs
 - nvim

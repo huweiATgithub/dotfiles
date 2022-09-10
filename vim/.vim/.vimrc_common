@@ -47,6 +47,7 @@ nnoremap <Leader>b :ls<CR>:b<Space>
 
 """ Plugins 
 " Note that the plugin indentLine that showing vertical lines for indent is not compatible with vimtex 
+" Plugins are downloaded to ~/.vim/plugged
 call plug#begin('~/.vim/plugged')
 Plug 'preservim/nerdtree'
 Plug 'vim-airline/vim-airline'

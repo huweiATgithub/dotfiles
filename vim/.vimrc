@@ -6,7 +6,7 @@ set spell
 set spellfile=~/.vim/spell/en.utf-8.add
 
 """ UI
-colorscheme gruvbox
+silent! colorscheme gruvbox
 if has("nvim")
     if has("win32")
         set guifont=PragmataPro\ Mono\ Liga:h18
