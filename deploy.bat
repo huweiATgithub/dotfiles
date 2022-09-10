@@ -1,6 +1,0 @@
-SET SCRIPT_DIR=%~dp0
-SET SNIPPETS_DIR=%SCRIPT_DIR%vim\.vim\Usnippets
-SET TARGET_SNIPPETS_DIR=%UserProfile%\.vim\Usnippets
-dir %SNIPPETS_DIR%
-dir %TARGET_SNIPPETS_DIR%
-xcopy /s /i /y %SNIPPETS_DIR% %TARGET_SNIPPETS_DIR%

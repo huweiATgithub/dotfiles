@@ -28,8 +28,6 @@ Configuration for running vim. They will also be loaded by neovim and ideavim.
 - ideavim
     - [x] Copy .ideavimrc file so that it will be respect automatically.
 ### Windows [deploy.bat](deploy.bat)
-- [ ] Move script to vim folder
-- [ ] Use Powershell instead of bat
 - Vim: 
     - [ ] Deploy vim configurations (whole .vim folder and .vimrc file)
     - [ ] Installation of plugins
