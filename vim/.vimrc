@@ -5,6 +5,7 @@ source ~/.vim/.vimrc_common
 set spell
 set spellfile=~/.vim/spell/en.utf-8.add
 
+
 """ UI
 silent! colorscheme gruvbox
 if has("nvim")

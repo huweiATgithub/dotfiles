@@ -1,7 +1,11 @@
 set runtimepath^=~/.vim runtimepath+=~/.vim/after
 let &packpath = &runtimepath
 set inccommand=nosplit
-source ~/.vimrc
+if has("win32")
+    source ~/_vimrc
+else
+    source ~/.vimrc
+endif
 
 if exists('g:fvim_loaded')
     nnoremap <silent> <C-ScrollWheelUp> :set guifont=+<CR>
