@@ -4,6 +4,6 @@ cp -r "$SCRIPT_DIR/.vimrc" "$SCRIPT_DIR/.ideavimrc" "$SCRIPT_DIR/.vim" "$HOME/"
 mkdir -p "$HOME/.config/nvim"
 cp "$SCRIPT_DIR/init.vim" "$HOME/.config/nvim/"
 
-# Plug
+# Install Plugin Manager
 curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
     https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim

@@ -1,26 +1,44 @@
 # dotfiles 
 ## Vim
-### Vim configurations
-- init.vim: configuration of neovim, it will load vim's compatible configuration files, will load .vimrc
+All vim related files are put in the folder [vim](vim).
+### Configurations
 ---
-- .vimrc: configuration file of vim, will load .vimrc_common
-- .ideavimrc: configuration file of ideavim, will load .vimrc_common
+For using neovim, deploy the init.vim,
+- [init.vim](vim/init.vim): configuration of neovim, it will load vim's compatible configuration files, namely the [.vimrc](vim/.vimrc)
 ---
-- .vimrc_common: configuration file that both applied to vim and ideavim
+- [.ideavimrc](vim/.ideavimrc): configuration file of ideavim, will load .vimrc_common
 ---
-- msvin.vim: cofniguration file for Windows
-### Plugins configurations
+Configuration for running vim. They will also be loaded by neovim and ideavim.
+- [.vimrc](vim/.vimrc): configuration file of vim, will load .vimrc_common
+- [.vimrc_common](vim/.vim/.vimrc_common): configuration file that both applied to vim and ideavim. Will load configuration mswin.vim.
+- [mswin.vim](vim/.vim/mswin.vim): cofniguration file for Windows like shortcuts.
+---
+### Plugins extra configurations
 - [Ultrasnips](vim/.vim/Usnippets)
 
 # Scripts development
-- Deploy vim configurations in linux
-    - Vim will automatically configure through the .vimrc file in the Home directory
-    - Installation of color-scheme?
-    - Installation of plugins?
-- Deploy nvim?
-- ideavim will also respect the .ideavimrc file automatically.
-
+## Linux (Ubuntu)
+- Vim: [vim/deploy.sh](vim/deploy.sh)
+    - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
+    - [ ] Installation of plugins
+    - [ ] Installation of vim
+    - [x] Plugin's extra configs
+- nvim
+    - [ ] Install nvim (through nvim's package repo)
+    - [ ] Deploy its configuration
+- ideavim
+    - [x] Copy .ideavimrc file so that it will be respect automatically.
+## Windows
+- Vim: 
+    - [ ] Deploy vim configurations (whole .vim folder and .vimrc file)
+    - [ ] Installation of plugins
+    - [ ] Installation of vim
+    - [ ] Plugin's extra configs
+- nvim
+    - [ ] Install nvim (through nvim's package repo)
+    - [ ] Deploy its configuration
+- ideavim
+    - [ ] Copy .ideavimrc file so that it will be respect automatically.
 # TODO
-- Deploy scripts (Windows, Linux) that configure related software according to these dotfiles.
 - Add Zsh dotfile
 - Add Tmux conf
