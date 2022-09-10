@@ -16,6 +16,7 @@ Configuration for running vim. They will also be loaded by neovim and ideavim.
 - [Ultrasnips](vim/.vim/Usnippets)
 
 ## Scripts development
+Note that the Plugin manager is always installed to `$HOME/.vim/autoload` (which is in the default [runtimepath](https://thevaluable.dev/vim-runtime-guide-example/) of vim and added to nvim in init.vim).
 ### Linux (Ubuntu) [vim/deploy.sh](vim/deploy.sh)
 - Vim: 
     - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
@@ -28,13 +29,15 @@ Configuration for running vim. They will also be loaded by neovim and ideavim.
 - ideavim
     - [x] Copy .ideavimrc file so that it will be respect automatically.
 ### Windows [deploy.bat](deploy.bat)
+Note: Install programs may require elevated privileges. Instead of elevating in a script, it is much easier to run manually from user.
+Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vim/neovim through other options.
 - Vim: 
     - [ ] Deploy vim configurations (whole .vim folder and .vimrc file)
-    - [ ] Installation of plugins
-    - [ ] Installation of vim
+    - [x] Installation of plugins 
+    - [x] Installation of vim
     - [x] Plugin's extra configs
 - nvim
-    - [ ] Install nvim (through nvim's package repo)
+    - [x] Install nvim
     - [ ] Deploy its configuration
 - ideavim
     - [ ] Copy .ideavimrc file so that it will be respect automatically.

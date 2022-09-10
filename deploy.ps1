@@ -1,2 +1,2 @@
-Write-Host "Copying Usnippets files"
-& .\vim\deploy_plugin_confs.bat
+Write-Host "Deploying vim"
+& "$PSScriptRoot\vim\deploy.ps1"
