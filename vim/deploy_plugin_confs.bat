@@ -1,5 +1,0 @@
-@ECHO OFF
-SET SCRIPT_DIR=%~dp0
-SET SNIPPETS_DIR=%SCRIPT_DIR%.vim\Usnippets
-SET TARGET_SNIPPETS_DIR=%UserProfile%\.vim\Usnippets
-xcopy /s /f /i /y %SNIPPETS_DIR% %TARGET_SNIPPETS_DIR%

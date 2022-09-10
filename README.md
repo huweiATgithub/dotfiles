@@ -32,15 +32,15 @@ Note that the Plugin manager is always installed to `$HOME/.vim/autoload` (which
 Note: Install programs may require elevated privileges. Instead of elevating in a script, it is much easier to run manually from user.
 Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vim/neovim through other options.
 - Vim: 
-    - [ ] Deploy vim configurations (whole .vim folder and .vimrc file)
+    - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
     - [x] Installation of plugins 
     - [x] Installation of vim
     - [x] Plugin's extra configs
 - nvim
     - [x] Install nvim
-    - [ ] Deploy its configuration
+    - [x] Deploy its configuration
 - ideavim
-    - [ ] Copy .ideavimrc file so that it will be respect automatically.
+    - [x] Copy .ideavimrc file so that it will be respect automatically.
 # TODO
 - Add Zsh dotfile
 - Add Tmux conf

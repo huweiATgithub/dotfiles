@@ -5,13 +5,15 @@ Invoke-WebRequest -useb https://raw.githubusercontent.com/junegunn/vim-plug/mast
 
 # Copying configurations
 Write-Host "    Copying Configurations"
-Copy-Item -PassThru -Path "$PSScriptRoot\.ideavimrc"  -Destination $HOME 
+Copy-Item -PassThru -Path "$PSScriptRoot\.ideavimrc"  -Destination "$HOME"
 Copy-Item -PassThru -Path "$PSScriptRoot\.vimrc"  -Destination "$HOME/_vimrc"
 Copy-Item -PassThru -Path "$PSScriptRoot\init.vim"  -Destination "$env:LOCALAPPDATA/nvim"
 
+# The Copy-Item command also works. We use xcopy to demonstrate how to do copy in .bat script.
+# Also, the xcopy has better messages printed to console.
+# Copy-Item -PassThru -Path "$PSScriptRoot\.vim"  -Destination "$HOME" -Recurse -Force
+Write-Host "    Copying .vim folder"
+& ./vim/deploy_dot_vim_dir.bat
+
 # Installation of plugins
 nvim --headless +PlugInstall +qall
-
-
-Write-Host "    Copying Usnippets files"
-& .\vim\deploy_plugin_confs.bat
