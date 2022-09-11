@@ -109,18 +109,14 @@ let g:rainbow_active = 1
 
 """ Plugin-VimTex
 let g:tex_flavor = 'latex'
-if has("nvim")
-    if has("win32")
-        let g:vimtex_compiler_progname = '~/Miniconda3/envs/vim/Scripts/nvr.exe'
-    else
-        let g:vimtex_compiler_progname = 'nvr'
-    endif
-endif
 if has("win32")
     """ In windows, let us configure the viewer through the general interface.
     let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
     let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
-    let g:vimtex_view_general_options_latexmk = '-reuse-instance'
+    " Set the reverse search command in SumatraPDF
+    " cmd /c for /F %i in ('type %UserProfile%\.vim\curnvimserver.txt') do %UserProfile%\Miniconda3\envs\vim\Scripts\nvr.exe --servername %i -c "normal! zzzv" +"%l" "%f"
+    " Note that we have written the server info into the txt file, see init.vim
+
 else
     """ In linux, zathura is the supported viewer. We simply set the view method.
     let g:vimtex_view_method = 'zathura'
