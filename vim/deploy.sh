@@ -1,12 +1,12 @@
 #!/bin/bash
 # Install Vim
 if ! [ -x "$(command -v vim)" ];then
-    sudo apt update && sudo apt install vim
+    sudo apt update && sudo apt install -y vim
 fi
 # Install Neovim
 if ! [ -x "$(command -v nvim)" ];then
     sudo add-apt-repository -y ppa:neovim-ppa/stable
-    sudo apt-get update && sudo apt-get install neovim python3-neovim
+    sudo apt-get update && sudo apt-get install -y neovim && python -m pip install neovim
 fi
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 # Copy to user folder <= files: .vimrc, .ideavimrc, folder: .vim
