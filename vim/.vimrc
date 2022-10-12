@@ -125,7 +125,7 @@ let g:vimtex_quickfix_open_on_warning = 0
 let g:vimtex_format_enabled = 1
 let g:vimtex_fold_enabled = 1
 let g:vimtex_fold_manual = 1
-set conceallevel=2
+set conceallevel=0
 let g:tex_conceal= "abdmgs"
 nnoremap <localleader>lf :call vimtex#fzf#run('ctli', g:fzf_layout)<cr>
 
@@ -175,7 +175,10 @@ else
     let g:webdevicons_enable = 0
 endif
 
-""" Plugin-NERDTree File highlighting
+""" Plugin-NERDTree
+nnoremap <leader>dt :NERDTreeToggle<CR>
+nnoremap <leader>df :NERDTreeFind<CR>
+
 function! NERDTreeHighlightFile(extension, fg, bg, guifg, guibg)
  exec 'autocmd FileType nerdtree highlight ' . a:extension .' ctermbg='. a:bg .' ctermfg='. a:fg .' guibg='. a:guibg .' guifg='. a:guifg
  exec 'autocmd FileType nerdtree syn match ' . a:extension .' #^\s\+.*'. a:extension .'$#'
