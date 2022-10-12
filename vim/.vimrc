@@ -127,7 +127,7 @@ let g:vimtex_fold_enabled = 1
 let g:vimtex_fold_manual = 1
 set conceallevel=2
 let g:tex_conceal= "abdmgs"
-nnoremap <localleader>lf :call vimtex#fzf#run()<cr>
+nnoremap <localleader>lf :call vimtex#fzf#run('ctli', g:fzf_layout)<cr>
 
 """ Plugin-NerdCommenter
 let g:NERDSpaceDelims = 1 " add space after comment

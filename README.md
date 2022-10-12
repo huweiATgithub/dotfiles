@@ -31,6 +31,8 @@ Note that the Plugin manager is always installed to `$HOME/.vim/autoload` (which
 ### Windows [deploy.bat](deploy.bat)
 Note: Install programs may require elevated privileges. Instead of elevating in a script, it is much easier to run manually from user.
 Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vim/neovim through other options.
+- [x] fzf not work with Vimtex, has no idea why. There is some encoding issue, see [fzf-not-work-windows](https://github.com/lervag/vimtex/issues/2486).
+      This is fixed by using delimiter that is ASCII compatible.
 - Vim: 
     - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
     - [x] Installation of plugins 
