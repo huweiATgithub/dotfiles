@@ -123,6 +123,24 @@ snippet eqaa "Equation array without a number" b
 \end{eqnarray*}
 endsnippet
 
+snippet rem "Remark env" b
+\begin{remark}
+	${0}
+\end{remark}
+endsnippet
+
+snippet thm "Theorem env" b
+\begin{theorem}
+	${0}
+\end{theorem}
+endsnippet
+
+snippet lem "Lemma env" b
+\begin{lemma}
+	${0}
+\end{lemma}
+endsnippet
+
 context "math()"
 snippet '(?<!\d)([A-Za-z])(\d)' "auto subscript" wrA
 `!p snip.rv = match.group(1)`_`!p snip.rv = match.group(2)`
