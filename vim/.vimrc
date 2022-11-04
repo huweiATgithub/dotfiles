@@ -166,12 +166,18 @@ inoremap <silent><expr> <TAB>
 inoremap <expr><S-TAB> coc#pum#visible() ? coc#pum#prev(1) : "\<C-h>"
 inoremap <silent><expr> <CR> coc#pum#visible() ? coc#pum#confirm()
                               \: "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
+                            
+function! CheckBackspace() abort
+  let col = col('.') - 1
+  return !col || getline('.')[col - 1]  =~# '\s'
+endfunction
+
 if !executable("node")
     let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
 endif
 " we can also vim -c 'CocInstall -sync coc-json ...' to install extensions from cml.
 " It is simpler to keep it in the .vimrc file. Coc will automatically download missing extensions when started.
-let g:coc_global_extensions = ['coc-json', 'coc-vimtex', 'coc-snippets']
+let g:coc_global_extensions = ['coc-json', 'coc-vimtex', 'coc-ultisnips']
 
 """ Plugin-DevIcons
 if $TERM==""
