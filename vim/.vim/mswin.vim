@@ -15,8 +15,12 @@ if 1	" only do this when compiled with expression evaluation
 endif
 set cpo&vim
 
-" set 'selection', 'selectmode', 'mousemodel' and 'keymodel' for MS-Windows
-behave mswin
+" "behave mswin" has been removed for neovim; it is equivalent to below:
+" set selection=exclusive
+set selectmode=mouse,key
+set mousemodel=popup
+set keymodel=startsel,stopsel
+
 set selection=inclusive
 " backspace and cursor keys wrap to previous/next line
 set backspace=indent,eol,start whichwrap+=<,>,[,]
