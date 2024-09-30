@@ -38,6 +38,21 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     scoop install main/nodejs
 }
 
+# Installation of Python
+## If micromamba is being installed (tested by checking the MAMBAMAMBA_ROOT_PREFIX environment variable and `micromamba.exe` executable)
+if ($env:MAMBA_ROOT_PREFIX -and (Get-Command micromamba.exe -ErrorAction SilentlyContinue)) {
+    micromamba.exe shell hook -s powershell | Out-String | Invoke-Expression
+    # check if the env has been created
+    if (-not (micromamba.exe env list | Select-String -Pattern "vim" -Quiet)) {
+        Write-Host "    Installing Python env for Neovim using micromamba"
+        micromamba create --name vim -y python pynvim -c conda-forge
+    }
+}else {
+## Currently, no other package manager is supported. If you are using another package manager, please install python and pynvim manually.
+    Write-Host "    Python env for Neovim not installed. Please install python and pynvim manually."
+    exit 1
+}
+
 # Installation of plugins
 Write-Host "   Installling Plugins"
 nvim --headless +PlugInstall +qall

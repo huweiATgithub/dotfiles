@@ -43,6 +43,15 @@ Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vi
     - [x] Deploy its configuration
 - ideavim
     - [x] Copy .ideavimrc file so that it will be respect automatically.
+
+# Trouble Shootings
+
+## [coc.nvim] build/index.js not found, please install dependencies and compile coc.nvim by: npm ci
+
+Occationally, the `coc.nvim` plugin will complain that the `build/index.js` is not found.
+This is due to the plugin manager does NOT checkout `coc.nvim` to the `release` branch.
+You can cd to the `coc.nvim` directory and checkout the `release` branch manually.
+
 # TODO
 - Add Zsh dotfile
 - Add Tmux conf

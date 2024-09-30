@@ -55,11 +55,11 @@ cnoremap <C-l> <Right>
 
 """ Python-executable-config-for-windows
 if has("win32") 
-    if has("nvim")
-        let g:python3_host_prog  = '~/Miniconda3/envs/vim/python'
-    else
-        set pythonthreedll=~/Miniconda3/envs/vim/python39.dll
-        set pythonthreehome=~/Miniconda3/envs/vim
+    let s:envs_prefix = substitute(expand('$MAMBA_ROOT_PREFIX'), '\\', '/', 'g') . '/envs/vim'
+    let g:python3_host_prog  = s:envs_prefix . '/python.exe'
+    if !has("nvim")
+        set pythonthreedll= s:envs_prefix . '/python312.dll'
+        set pythonthreehome= s:envs_prefix
     endif
 endif
 
