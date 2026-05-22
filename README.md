@@ -1,6 +1,24 @@
-# Vim
+# Dotfiles
+
+A collection of personal dotfiles with per-config deploy scripts. Each subdirectory holds one config (vim, tmux, codex, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+
+## Deployment
+
+The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
+
+```sh
+./setup.sh             # deploy every config
+./setup.sh vim codex   # deploy only the named configs
+```
+
+```powershell
+.\setup.ps1             # deploy every config
+.\setup.ps1 vim codex   # deploy only the named configs
+```
+
+## Vim
 All vim related files are put in the folder [vim](vim).
-## Configurations
+### Configurations
 ---
 For using neovim, deploy the init.vim,
 - [init.vim](vim/init.vim): configuration of neovim, it will load vim's compatible configuration files, namely the [.vimrc](vim/.vimrc)
@@ -12,12 +30,12 @@ Configuration for running vim. They will also be loaded by neovim and ideavim.
 - [.vimrc_common](vim/.vim/.vimrc_common): configuration file that both applied to vim and ideavim. Will load configuration mswin.vim.
 - [mswin.vim](vim/.vim/mswin.vim): cofniguration file for Windows like shortcuts.
 ---
-## Plugins extra configurations
+### Plugins extra configurations
 - [Ultrasnips](vim/.vim/Usnippets)
 
-## Scripts development
+### Scripts development
 Note that the Plugin manager is always installed to `$HOME/.vim/autoload` (which is in the default [runtimepath](https://thevaluable.dev/vim-runtime-guide-example/) of vim and added to nvim in init.vim).
-### Linux (Ubuntu) [vim/deploy.sh](vim/deploy.sh)
+#### Linux (Ubuntu) [vim/deploy.sh](vim/deploy.sh)
 - Vim: 
     - [x] Deploy vim configurations (whole .vim folder and .vimrc file)
     - [x] Installation of plugins. Use nvim to install is the easiest one. (Also we silent the selection of colorscheme, see the [issue](https://github.com/junegunn/vim-plug/issues/225))
@@ -28,7 +46,7 @@ Note that the Plugin manager is always installed to `$HOME/.vim/autoload` (which
     - [x] Deploy its configuration
 - ideavim
     - [x] Copy .ideavimrc file so that it will be respect automatically.
-### Windows [deploy.bat](deploy.bat)
+#### Windows [deploy.bat](deploy.bat)
 Note: Install programs may require elevated privileges. Instead of elevating in a script, it is much easier to run manually from user.
 Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vim/neovim through other options.
 - [x] fzf not work with Vimtex, has no idea why. There is some encoding issue, see [fzf-not-work-windows](https://github.com/lervag/vimtex/issues/2486).
@@ -44,6 +62,30 @@ Either call the [script](vim/deploy_install_vim_nvim.ps1) elevated or install vi
 - ideavim
     - [x] Copy .ideavimrc file so that it will be respect automatically.
 
+## Tmux
+All tmux related files are put in the folder [tmux](tmux).
+
+### Configurations
+- [.tmux.conf](tmux/.tmux.conf): vi-style copy mode, mouse support, 30k scrollback, vim-like selection bindings, and mouse drag/copy bindings.
+
+### Scripts development
+#### Linux (Ubuntu) [tmux/deploy.sh](tmux/deploy.sh)
+- [x] Install tmux via apt if missing
+- [x] Copy `.tmux.conf` to `$HOME/`
+
+## Codex
+A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [codex](codex).
+
+### Configurations
+- [AGENTS.md](codex/AGENTS.md): global agent guidelines, deployed to `~/.codex/AGENTS.md`.
+
+### Scripts development
+Both deploy scripts compare the target against the source; if the target already exists and differs, the script warns and skips so local edits are preserved.
+#### Linux (Ubuntu) [codex/deploy.sh](codex/deploy.sh)
+- [x] Copy `AGENTS.md` to `~/.codex/AGENTS.md` (warn and skip on divergence)
+#### Windows [codex/deploy.ps1](codex/deploy.ps1)
+- [x] Copy `AGENTS.md` to `$HOME\.codex\AGENTS.md` (warn and skip on divergence)
+
 # Trouble Shootings
 
 ## [coc.nvim] build/index.js not found, please install dependencies and compile coc.nvim by: npm ci
@@ -54,4 +96,3 @@ You can cd to the `coc.nvim` directory and checkout the `release` branch manuall
 
 # TODO
 - Add Zsh dotfile
-- Add Tmux conf
