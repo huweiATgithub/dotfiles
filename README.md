@@ -1,19 +1,19 @@
 # Dotfiles
 
-A collection of personal dotfiles with per-config deploy scripts. Each subdirectory holds one config (vim, tmux, codex, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+A collection of personal dotfiles with per-config deploy scripts. Each subdirectory holds one config (vim, tmux, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
 
 ## Deployment
 
 The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
 
 ```sh
-./setup.sh             # deploy every config
-./setup.sh vim codex   # deploy only the named configs
+./setup.sh              # deploy every config
+./setup.sh vim agents   # deploy only the named configs
 ```
 
 ```powershell
-.\setup.ps1             # deploy every config
-.\setup.ps1 vim codex   # deploy only the named configs
+.\setup.ps1              # deploy every config
+.\setup.ps1 vim agents   # deploy only the named configs
 ```
 
 ## Vim
@@ -73,18 +73,24 @@ All tmux related files are put in the folder [tmux](tmux).
 - [x] Install tmux via apt if missing
 - [x] Copy `.tmux.conf` to `$HOME/`
 
-## Codex
-A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [codex](codex).
+## Agents
+A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [agents](agents).
 
 ### Configurations
-- [AGENTS.md](codex/AGENTS.md): global agent guidelines, deployed to `~/.codex/AGENTS.md`.
+- [AGENTS.md](agents/AGENTS.md): global agent guidelines. Codex reads it directly at `~/.codex/AGENTS.md`. Claude Code reads `~/.claude/CLAUDE.md`, so deployment writes a one-line stub there (`@~/.codex/AGENTS.md`) that imports the canonical file — keeping a single source of content on disk.
 
 ### Scripts development
-Both deploy scripts compare the target against the source; if the target already exists and differs, the script warns and skips so local edits are preserved.
-#### Linux (Ubuntu) [codex/deploy.sh](codex/deploy.sh)
-- [x] Copy `AGENTS.md` to `~/.codex/AGENTS.md` (warn and skip on divergence)
-#### Windows [codex/deploy.ps1](codex/deploy.ps1)
-- [x] Copy `AGENTS.md` to `$HOME\.codex\AGENTS.md` (warn and skip on divergence)
+Each deploy compares the target to its expected content:
+- Match → no-op.
+- Differs but the target's git blob hash exists as an object in this repo (i.e. it's a previously committed version) → overwrite silently. This is the common "source updated, redeploy" case.
+- Differs and unknown → back up the target to `target.bak` then overwrite, so manual local edits are never lost without a copy.
+
+#### Linux (Ubuntu) [agents/deploy.sh](agents/deploy.sh)
+- [x] Deploy `AGENTS.md` to `~/.codex/AGENTS.md`
+- [x] Deploy `@~/.codex/AGENTS.md` stub to `~/.claude/CLAUDE.md`
+#### Windows [agents/deploy.ps1](agents/deploy.ps1)
+- [x] Deploy `AGENTS.md` to `$HOME\.codex\AGENTS.md`
+- [x] Deploy `@~/.codex/AGENTS.md` stub to `$HOME\.claude\CLAUDE.md`
 
 # Trouble Shootings
 
