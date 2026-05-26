@@ -41,3 +41,15 @@ When writing or editing docs,
 - Recurse only as far as needed. Stop when the local role is clear enough to decide.
 
 The test: Every detail serves the unit's role; every role comes from the next larger context.
+
+## Parse, Don't Validate
+
+**Encode what you verify. Keep proof local. Make the invalid impossible.**
+
+- Encode the result in names and types — don't check and proceed with the original representation.
+- Parse at boundaries; let refined types carry proof downstream without re-verification.
+- Don't let meaning depend on distant context — what's true about a value should be readable from the value itself.
+- Make illegal states structurally unrepresentable, not merely guarded against.
+- If a check produces knowledge, return it in a named form — don't verify and discard.
+
+The test: Every property a function assumes is encoded in its input types, not implied by a distant check.
