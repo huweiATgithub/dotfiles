@@ -1,0 +1,2 @@
+# Managed by ~/dotfiles/zsh/.zsh_plugins.txt.
+# Add Antidote bundles here, one per line.
