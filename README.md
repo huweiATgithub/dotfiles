@@ -73,6 +73,24 @@ All tmux related files are put in the folder [tmux](tmux).
 - [x] Install tmux via apt if missing
 - [x] Copy `.tmux.conf` to `$HOME/`
 
+## Zsh
+All zsh related files are put in the folder [zsh](zsh).
+
+### Configurations
+- [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, Atuin-backed history, `$HOME/.local/bin` PATH setup, prompt fallback, completion setup, phased Antidote loading, and tool-generated Atuin/Starship/zoxide initialization.
+- [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest grouped by load phase.
+
+### Scripts development
+#### Linux (Ubuntu) [zsh/deploy.sh](zsh/deploy.sh)
+- [x] Install zsh and git via apt if missing
+- [x] Install or update Antidote at `$HOME/.antidote`
+- [x] Install latest fzf, Starship, zoxide, and Atuin from official GitHub release binaries into `$HOME/.local/bin` if missing
+- [x] Copy repo-owned `dotfiles.zsh` and `.zsh_plugins.txt` to `$HOME/.config/dotfiles/zsh/`
+- [x] Add or update a marked `$HOME/.zshenv` block that disables Ubuntu's global `compinit`
+- [x] Add or update a marked source block in `$HOME/.zshrc`
+- [x] Generate runtime `$HOME/.config/dotfiles/zsh/plugins.pre-compinit.zsh` and `plugins.post-compinit.zsh`
+- [x] Set zsh as the login shell with `chsh`
+
 ## Agents
 A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [agents](agents).
 
@@ -99,6 +117,3 @@ Each deploy compares the target to its expected content:
 Occationally, the `coc.nvim` plugin will complain that the `build/index.js` is not found.
 This is due to the plugin manager does NOT checkout `coc.nvim` to the `release` branch.
 You can cd to the `coc.nvim` directory and checkout the `release` branch manually.
-
-# TODO
-- Add Zsh dotfile
