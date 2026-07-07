@@ -77,16 +77,18 @@ All tmux related files are put in the folder [tmux](tmux).
 All zsh related files are put in the folder [zsh](zsh).
 
 ### Configurations
-- [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, history settings, prompt fallback, completion setup, and Antidote loading.
-- [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest.
+- [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, history settings, `$HOME/.local/bin` PATH setup, prompt fallback, completion setup, phased Antidote loading, and tool-generated Starship/zoxide initialization.
+- [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest grouped by load phase.
 
 ### Scripts development
 #### Linux (Ubuntu) [zsh/deploy.sh](zsh/deploy.sh)
 - [x] Install zsh and git via apt if missing
 - [x] Install or update Antidote at `$HOME/.antidote`
+- [x] Install latest fzf, Starship, and zoxide from official GitHub release binaries into `$HOME/.local/bin` if missing
 - [x] Copy repo-owned `dotfiles.zsh` and `.zsh_plugins.txt` to `$HOME/.config/dotfiles/zsh/`
+- [x] Add or update a marked `$HOME/.zshenv` block that disables Ubuntu's global `compinit`
 - [x] Add or update a marked source block in `$HOME/.zshrc`
-- [x] Generate runtime `$HOME/.config/dotfiles/zsh/plugins.zsh`
+- [x] Generate runtime `$HOME/.config/dotfiles/zsh/plugins.pre-compinit.zsh` and `plugins.post-compinit.zsh`
 - [x] Set zsh as the login shell with `chsh`
 
 ## Agents

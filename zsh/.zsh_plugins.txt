@@ -1,2 +1,11 @@
 # Managed by zsh/deploy.sh; deployed header records the checkout path.
-# Add Antidote bundles here, one per line.
+# Antidote bundles are grouped by load phase.
+
+# phase: pre-compinit
+zsh-users/zsh-completions path:src kind:fpath
+
+# phase: post-compinit
+Aloxaf/fzf-tab
+zsh-users/zsh-autosuggestions
+zsh-users/zsh-syntax-highlighting
+zsh-users/zsh-history-substring-search
