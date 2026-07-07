@@ -375,6 +375,24 @@ zoxide_asset_name() {
     esac
 }
 
+atuin_asset_name() {
+    case "$(uname -s):$(uname -m)" in
+        Linux:x86_64 | Linux:amd64)
+            printf '%s\n' "atuin-x86_64-unknown-linux-gnu.tar.gz"
+            ;;
+        Linux:aarch64 | Linux:arm64)
+            printf '%s\n' "atuin-aarch64-unknown-linux-gnu.tar.gz"
+            ;;
+        Darwin:aarch64 | Darwin:arm64)
+            printf '%s\n' "atuin-aarch64-apple-darwin.tar.gz"
+            ;;
+        *)
+            echo "Error: unsupported atuin platform: $(uname -s) $(uname -m)" >&2
+            exit 1
+            ;;
+    esac
+}
+
 install_local_zsh_tools() {
     local tag
 
@@ -393,6 +411,11 @@ install_local_zsh_tools() {
     if ! binary_available zoxide; then
         tag="$(latest_github_tag ajeetdsouza/zoxide)"
         install_release_binary zoxide ajeetdsouza/zoxide "$tag" "$(zoxide_asset_name "$tag")"
+    fi
+
+    if ! binary_available atuin; then
+        tag="$(latest_github_tag atuinsh/atuin)"
+        install_release_binary atuin atuinsh/atuin "$tag" "$(atuin_asset_name)"
     fi
 }
 

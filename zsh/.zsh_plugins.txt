@@ -8,4 +8,3 @@ zsh-users/zsh-completions path:src kind:fpath
 Aloxaf/fzf-tab
 zsh-users/zsh-autosuggestions
 zsh-users/zsh-syntax-highlighting
-zsh-users/zsh-history-substring-search

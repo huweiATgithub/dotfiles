@@ -6,20 +6,49 @@ typeset -U path PATH
 path=("$HOME/.local/bin" $path)
 export PATH
 
-HISTFILE="${ZDOTDIR:-$HOME}/.zsh_history"
-HISTSIZE=10000
-SAVEHIST=10000
-setopt append_history
-setopt share_history
-setopt hist_ignore_dups
-setopt hist_ignore_space
-setopt extended_history
+# Atuin is the managed history provider; keep zsh from maintaining a second one.
+HISTSIZE=0
+SAVEHIST=0
+unset HISTFILE
+unsetopt append_history share_history hist_ignore_dups hist_ignore_space extended_history
 setopt auto_cd
 setopt interactive_comments
 
-autoload -Uz colors
+autoload -Uz colors add-zsh-hook
 colors
 PROMPT='%F{green}%n@%m%f:%F{blue}%~%f %# '
+
+if [[ -x /usr/bin/dircolors ]]; then
+    if [[ -r "$HOME/.dircolors" ]]; then
+        eval "$(dircolors -b "$HOME/.dircolors")"
+    else
+        eval "$(dircolors -b)"
+    fi
+    alias ls='ls --color=auto'
+    alias grep='grep --color=auto'
+    alias fgrep='fgrep --color=auto'
+    alias egrep='egrep --color=auto'
+fi
+
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+
+_dotfiles_last_command=
+_dotfiles_record_last_command() {
+    _dotfiles_last_command="$1"
+}
+add-zsh-hook preexec _dotfiles_record_last_command
+
+alert() {
+    local status="$?"
+    local icon="terminal"
+    local message="${_dotfiles_last_command:-command completed}"
+
+    [[ "$status" = 0 ]] || icon="error"
+    message="$(printf '%s\n' "$message" | sed -e 's/[;&|][[:space:]]*alert[[:space:]]*$//')"
+    notify-send --urgency=low -i "$icon" "$message"
+}
 
 _dotfiles_zsh_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh"
 _dotfiles_zsh_plugins_file="$_dotfiles_zsh_config_dir/plugins.txt"
@@ -129,13 +158,8 @@ if [[ -r "$_dotfiles_zsh_plugins_post_static" ]]; then
     source "$_dotfiles_zsh_plugins_post_static"
 fi
 
-if (( $+functions[history-substring-search-up] )); then
-    [[ -n "${terminfo[kcuu1]-}" ]] && bindkey "$terminfo[kcuu1]" history-substring-search-up
-    [[ -n "${terminfo[kcud1]-}" ]] && bindkey "$terminfo[kcud1]" history-substring-search-down
-    bindkey -M emacs '^P' history-substring-search-up
-    bindkey -M emacs '^N' history-substring-search-down
-    bindkey -M vicmd 'k' history-substring-search-up
-    bindkey -M vicmd 'j' history-substring-search-down
+if command -v atuin >/dev/null 2>&1; then
+    eval "$(atuin init zsh)"
 fi
 
 if command -v starship >/dev/null 2>&1; then
