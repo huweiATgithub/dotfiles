@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
+SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd -P )
 SOURCE_ZSH_CONFIG="$SCRIPT_DIR/dotfiles.zsh"
 SOURCE_PLUGINS="$SCRIPT_DIR/.zsh_plugins.txt"
 ZSH_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh"
@@ -29,6 +29,22 @@ deploy_managed_file() {
     echo "Deployed to $target"
 }
 
+deploy_managed_file_with_header() {
+    local source="$1"
+    local target="$2"
+    local managed_source="$3"
+    local tmp
+
+    tmp="$(mktemp)"
+    {
+        printf '# Managed by %s.\n' "$managed_source"
+        tail -n +2 "$source"
+    } > "$tmp"
+
+    deploy_managed_file "$tmp" "$target"
+    rm -f "$tmp"
+}
+
 backup_file() {
     local target="$1"
     local timestamp
@@ -42,16 +58,11 @@ backup_file() {
 
 zshrc_managed_block() {
     printf '%s\n' "$ZSHRC_ANCHOR_BEGIN"
-    printf '%s\n' "# Managed by ~/dotfiles/zsh/deploy.sh. Edit ~/dotfiles/zsh/dotfiles.zsh instead."
+    printf '%s\n' "# Managed by $SCRIPT_DIR/deploy.sh. Edit $SOURCE_ZSH_CONFIG instead."
     printf '%s\n' 'if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh/dotfiles.zsh" ]]; then'
     printf '%s\n' '    source "${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh/dotfiles.zsh"'
     printf '%s\n' 'fi'
     printf '%s\n' "$ZSHRC_ANCHOR_END"
-}
-
-is_legacy_managed_zshrc() {
-    local target="$1"
-    [ -f "$target" ] && head -n 1 "$target" | grep -qxF "# Managed by ~/dotfiles/zsh/.zshrc."
 }
 
 deploy_zshrc_block() {
@@ -68,12 +79,6 @@ deploy_zshrc_block() {
     if [ ! -f "$target" ]; then
         printf '%s\n' "$block" > "$target"
         echo "Created $target with managed zsh block"
-        return
-    fi
-
-    if is_legacy_managed_zshrc "$target"; then
-        printf '%s\n' "$block" > "$target"
-        echo "Replaced legacy managed $target with source block"
         return
     fi
 
@@ -212,8 +217,8 @@ switch_shell() {
 
 install_packages
 install_antidote
-deploy_managed_file "$SOURCE_ZSH_CONFIG" "$TARGET_ZSH_CONFIG"
-deploy_managed_file "$SOURCE_PLUGINS" "$TARGET_PLUGINS"
+deploy_managed_file_with_header "$SOURCE_ZSH_CONFIG" "$TARGET_ZSH_CONFIG" "$SOURCE_ZSH_CONFIG"
+deploy_managed_file_with_header "$SOURCE_PLUGINS" "$TARGET_PLUGINS" "$SOURCE_PLUGINS"
 deploy_zshrc_block "$TARGET_ZSHRC"
 zsh_path="$(login_shell_path)"
 generate_plugins "$zsh_path"

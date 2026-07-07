@@ -1,2 +1,2 @@
-# Managed by ~/dotfiles/zsh/.zsh_plugins.txt.
+# Managed by zsh/deploy.sh; deployed header records the checkout path.
 # Add Antidote bundles here, one per line.

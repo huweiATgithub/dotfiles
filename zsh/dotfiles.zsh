@@ -1,4 +1,4 @@
-# Managed by ~/dotfiles/zsh/dotfiles.zsh.
+# Managed by zsh/deploy.sh; deployed header records the checkout path.
 
 export EDITOR="${EDITOR:-vim}"
 
