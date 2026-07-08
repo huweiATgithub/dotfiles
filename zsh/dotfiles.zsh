@@ -52,6 +52,7 @@ alert() {
 
 _dotfiles_zsh_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh"
 _dotfiles_zsh_plugins_file="$_dotfiles_zsh_config_dir/plugins.txt"
+_dotfiles_zsh_starship_config="$_dotfiles_zsh_config_dir/starship.toml"
 _dotfiles_zsh_plugins_pre_static="$_dotfiles_zsh_config_dir/plugins.pre-compinit.zsh"
 _dotfiles_zsh_plugins_post_static="$_dotfiles_zsh_config_dir/plugins.post-compinit.zsh"
 _dotfiles_zsh_antidote_file="${ZDOTDIR:-$HOME}/.antidote/antidote.zsh"
@@ -163,6 +164,9 @@ if command -v atuin >/dev/null 2>&1; then
 fi
 
 if command -v starship >/dev/null 2>&1; then
+    if [[ -z "${STARSHIP_CONFIG:-}" && -r "$_dotfiles_zsh_starship_config" ]]; then
+        export STARSHIP_CONFIG="$_dotfiles_zsh_starship_config"
+    fi
     eval "$(starship init zsh)"
 fi
 
@@ -172,6 +176,7 @@ unfunction _dotfiles_zsh_filter_vendor_completions 2>/dev/null || true
 unfunction _dotfiles_zsh_write_plugin_phase 2>/dev/null || true
 unset _dotfiles_zsh_config_dir
 unset _dotfiles_zsh_plugins_file
+unset _dotfiles_zsh_starship_config
 unset _dotfiles_zsh_plugins_pre_static
 unset _dotfiles_zsh_plugins_post_static
 unset _dotfiles_zsh_antidote_file

@@ -79,13 +79,14 @@ All zsh related files are put in the folder [zsh](zsh).
 ### Configurations
 - [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, Atuin-backed history, `$HOME/.local/bin` PATH setup, prompt fallback, completion setup, phased Antidote loading, and tool-generated Atuin/Starship/zoxide initialization.
 - [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest grouped by load phase.
+- [starship.toml](zsh/starship.toml): managed Starship config with repo status disabled.
 
 ### Scripts development
 #### Linux (Ubuntu) [zsh/deploy.sh](zsh/deploy.sh)
 - [x] Install zsh and git via apt if missing
 - [x] Install or update Antidote at `$HOME/.antidote`
 - [x] Install latest fzf, Starship, zoxide, and Atuin from official GitHub release binaries into `$HOME/.local/bin` if missing
-- [x] Copy repo-owned `dotfiles.zsh` and `.zsh_plugins.txt` to `$HOME/.config/dotfiles/zsh/`
+- [x] Copy repo-owned `dotfiles.zsh`, `.zsh_plugins.txt`, and `starship.toml` to `$HOME/.config/dotfiles/zsh/`
 - [x] Add or update a marked `$HOME/.zshenv` block that disables Ubuntu's global `compinit`
 - [x] Add or update a marked source block in `$HOME/.zshrc`
 - [x] Generate runtime `$HOME/.config/dotfiles/zsh/plugins.pre-compinit.zsh` and `plugins.post-compinit.zsh`

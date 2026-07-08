@@ -1,0 +1,4 @@
+# Managed by zsh/deploy.sh; deployed header records the checkout path.
+
+[git_status]
+disabled = true

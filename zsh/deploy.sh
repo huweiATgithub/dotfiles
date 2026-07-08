@@ -4,9 +4,11 @@ set -euo pipefail
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd -P )
 SOURCE_ZSH_CONFIG="$SCRIPT_DIR/dotfiles.zsh"
 SOURCE_PLUGINS="$SCRIPT_DIR/.zsh_plugins.txt"
+SOURCE_STARSHIP_CONFIG="$SCRIPT_DIR/starship.toml"
 ZSH_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh"
 TARGET_ZSH_CONFIG="$ZSH_CONFIG_DIR/dotfiles.zsh"
 TARGET_PLUGINS="$ZSH_CONFIG_DIR/plugins.txt"
+TARGET_STARSHIP_CONFIG="$ZSH_CONFIG_DIR/starship.toml"
 TARGET_PRE_COMPINIT_PLUGINS="$ZSH_CONFIG_DIR/plugins.pre-compinit.zsh"
 TARGET_POST_COMPINIT_PLUGINS="$ZSH_CONFIG_DIR/plugins.post-compinit.zsh"
 TARGET_ZSHENV="${ZDOTDIR:-$HOME}/.zshenv"
@@ -547,6 +549,7 @@ install_antidote
 install_local_zsh_tools
 deploy_managed_file_with_header "$SOURCE_ZSH_CONFIG" "$TARGET_ZSH_CONFIG" "$SOURCE_ZSH_CONFIG"
 deploy_managed_file_with_header "$SOURCE_PLUGINS" "$TARGET_PLUGINS" "$SOURCE_PLUGINS"
+deploy_managed_file_with_header "$SOURCE_STARSHIP_CONFIG" "$TARGET_STARSHIP_CONFIG" "$SOURCE_STARSHIP_CONFIG"
 deploy_zshenv_block "$TARGET_ZSHENV"
 deploy_zshrc_block "$TARGET_ZSHRC"
 zsh_path="$(login_shell_path)"
