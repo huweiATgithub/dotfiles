@@ -131,10 +131,10 @@ test_setup_rejects_unknown_targets() {
     trap 'rm -rf "$tmp"' RETURN
 
     make_setup_fixture "$tmp"
-    if DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" missing >/tmp/setup-test.out 2>&1; then
+    if DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" missing >"$tmp/setup.out" 2>&1; then
         fail "unknown target succeeded"
     fi
-    grep -Fq "unknown config 'missing'" /tmp/setup-test.out || fail "missing unknown-target error"
+    grep -Fq "unknown config 'missing'" "$tmp/setup.out" || fail "missing unknown-target error"
 }
 
 test_setup_prepends_core_target_for_selected_deploy
