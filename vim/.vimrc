@@ -1,6 +1,10 @@
 """ Include common settings
 let USERHOME=expand("~")
 let VIMHOME=USERHOME . "/.vim"
+let s:dotfiles_provider_config = VIMHOME . "/dotfiles-providers.vim"
+if filereadable(s:dotfiles_provider_config)
+    execute "source" fnameescape(s:dotfiles_provider_config)
+endif
 source ~/.vim/.vimrc_common
 set spell
 set spellfile=~/.vim/spell/en.utf-8.add
@@ -52,16 +56,6 @@ cnoremap <C-h> <Left>
 cnoremap <C-j> <Down>
 cnoremap <C-k> <Up>
 cnoremap <C-l> <Right>
-
-""" Python-executable-config-for-windows
-if has("win32") 
-    let s:envs_prefix = substitute(expand('$MAMBA_ROOT_PREFIX'), '\\', '/', 'g') . '/envs/vim'
-    let g:python3_host_prog  = s:envs_prefix . '/python.exe'
-    if !has("nvim")
-        set pythonthreedll= s:envs_prefix . '/python312.dll'
-        set pythonthreehome= s:envs_prefix
-    endif
-endif
 
 """ Plugin-Airline
 set ambiwidth=double
@@ -172,9 +166,6 @@ function! CheckBackspace() abort
   return !col || getline('.')[col - 1]  =~# '\s'
 endfunction
 
-if !executable("node")
-    let g:coc_node_path = "/home/huwei/.nvm/versions/node/v16.14.2/bin/node"
-endif
 " we can also vim -c 'CocInstall -sync coc-json ...' to install extensions from cml.
 " It is simpler to keep it in the .vimrc file. Coc will automatically download missing extensions when started.
 let g:coc_global_extensions = ['coc-json', 'coc-vimtex', 'coc-ultisnips']

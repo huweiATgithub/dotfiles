@@ -1,0 +1,4 @@
+pynvim>=0.6.0
+neovim-remote
+# neovim-remote 2.5.1 imports pkg_resources; setuptools 80.9+ warns and 82+ removes it.
+setuptools<80.9
