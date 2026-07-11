@@ -95,6 +95,33 @@ test_deploy_is_atomic_and_idempotent() {
     assert_equals "1" "$(find "$home" -maxdepth 1 -name '.zshenv.bak.*' | wc -l)"
 }
 
+test_redeploy_preserves_unterminated_rc_files() {
+    local home="$TMP_DIR/unterminated/home"
+    local bashrc_after_first="$TMP_DIR/unterminated/bashrc.after-first"
+    local zshenv_after_first="$TMP_DIR/unterminated/zshenv.after-first"
+    local changed=
+
+    mkdir -p "$home"
+    printf '%s' '# unterminated bash content' > "$home/.bashrc"
+    printf '%s' '# unterminated zsh content' > "$home/.zshenv"
+
+    HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
+        "$ROOT_DIR/core/deploy.sh"
+    cp "$home/.bashrc" "$bashrc_after_first"
+    cp "$home/.zshenv" "$zshenv_after_first"
+
+    HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
+        "$ROOT_DIR/core/deploy.sh"
+
+    if ! cmp -s "$bashrc_after_first" "$home/.bashrc"; then
+        changed=.bashrc
+    fi
+    if ! cmp -s "$zshenv_after_first" "$home/.zshenv"; then
+        changed="${changed:+$changed, }.zshenv"
+    fi
+    [ -z "$changed" ] || fail "unterminated $changed changed on second deploy"
+}
+
 test_deploy_quotes_target_env_for_posix_shell() {
     local home="$TMP_DIR/quoted-target/home"
     local config_home="$home/"$'config $literal "quoted" `:` \\slash and \'quote\''
@@ -117,6 +144,7 @@ test_invalid_markers_are_rejected_without_changes() {
 
 test_env_path_policy
 test_deploy_is_atomic_and_idempotent
+test_redeploy_preserves_unterminated_rc_files
 test_deploy_quotes_target_env_for_posix_shell
 test_invalid_markers_are_rejected_without_changes
 

@@ -73,6 +73,36 @@ validate_managed_block() {
     printf '%s\n' "$state"
 }
 
+emit_without_managed_block() {
+    local target=$1
+    local begin_line=$2
+    local end_line=$3
+    local line=
+    local line_number=0
+    local has_newline
+
+    while :; do
+        line=
+        if IFS= read -r line; then
+            has_newline=1
+        elif [ -n "$line" ]; then
+            has_newline=0
+        else
+            break
+        fi
+
+        line_number=$((line_number + 1))
+        if [ "$line_number" -lt "$begin_line" ] || [ "$line_number" -gt "$end_line" ]; then
+            printf '%s' "$line"
+            if [ "$has_newline" -eq 1 ]; then
+                printf '\n'
+            fi
+        fi
+
+        [ "$has_newline" -eq 1 ] || break
+    done < "$target"
+}
+
 deploy_block() {
     local target=$1
     local state
@@ -113,8 +143,7 @@ deploy_block() {
                 ;;
             managed:*)
                 IFS=: read -r _ begin_line end_line <<< "$state"
-                awk -v begin_line="$begin_line" -v end_line="$end_line" \
-                    'NR < begin_line || NR > end_line' "$target"
+                emit_without_managed_block "$target" "$begin_line" "$end_line"
                 ;;
         esac
     } > "$tmp"; then
