@@ -354,6 +354,18 @@ public static class FixtureTool
 
         if (tool == "nvim")
         {
+            if (args.Length == 1 && args[0] == "--version")
+            {
+                int failure = EnvInt("DOTFILES_TEST_NVIM_PROBE_EXIT");
+                if (failure != 0)
+                {
+                    return failure;
+                }
+
+                Console.WriteLine("NVIM v0.11.1");
+                return 0;
+            }
+
             return EnvInt("DOTFILES_TEST_NVIM_EXIT");
         }
 
@@ -509,6 +521,7 @@ function Set-VimDeployFixtureEnvironment {
         "DOTFILES_TEST_NPM_PROBE_EXIT",
         "DOTFILES_TEST_NPM_ROOT_EXIT",
         "DOTFILES_TEST_NVIM_EXIT",
+        "DOTFILES_TEST_NVIM_PROBE_EXIT",
         "DOTFILES_TEST_PYTHON_EXIT",
         "DOTFILES_TEST_SCOOP_SUCCESS",
         "DOTFILES_TEST_SKIP_HOST_CREATE",
@@ -732,6 +745,25 @@ try {
             Assert-True -Condition ($result.Status -ne 0) -Message "deployment succeeded without resolving Neovim"
             Assert-Contains -Text $result.Output -Expected "Neovim installation completed, but nvim could not be resolved" -Message "failed Neovim resolution was not explicit"
             Assert-Equal -Expected "emacs" -Actual $env:EDITOR -Message "failed Neovim resolution changed the inherited editor"
+        } finally {
+            Remove-VimDeployFixture -Fixture $fixture
+        }
+    }
+
+    Run-Test "failed Neovim executable proof preserves the inherited editor" {
+        $fixture = New-VimDeployFixture -Name "nvim-proof-failure" -PathUv
+        try {
+            Set-VimDeployFixtureEnvironment -Fixture $fixture
+            $env:EDITOR = "emacs"
+            $env:DOTFILES_TEST_NVIM_PROBE_EXIT = "68"
+            $result = Invoke-IsolatedVimDeploy
+            $log = Get-FixtureLog -Fixture $fixture
+
+            Assert-Contains -Text $log -Expected "nvim|$($fixture.Bin)\nvim.exe|--version" -Message "resolved Neovim was not proven before editor persistence"
+            Assert-True -Condition ($result.Status -ne 0) -Message "deployment succeeded with an unusable Neovim command"
+            Assert-Contains -Text $result.Output -Expected "Native command failed with exit code 68" -Message "Neovim proof failure did not report the checked native error"
+            Assert-Equal -Expected "emacs" -Actual $env:EDITOR -Message "failed Neovim proof changed the inherited editor"
+            Assert-NotContains -Text $log -Unexpected "powershell|$($fixture.Bin)\powershell.exe|" -Message "core deployment started after Neovim proof failure"
         } finally {
             Remove-VimDeployFixture -Fixture $fixture
         }

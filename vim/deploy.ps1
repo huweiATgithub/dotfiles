@@ -79,6 +79,7 @@ if (-not $nvimCommand) {
     }
 }
 
+Invoke-CheckedNativeCommand -Command $nvimCommand -Arguments @("--version") | Out-Null
 $env:EDITOR = "nvim"
 [Environment]::SetEnvironmentVariable("EDITOR", "nvim", $EnvironmentTarget)
 
