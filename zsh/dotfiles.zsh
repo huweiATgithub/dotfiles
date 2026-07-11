@@ -1,10 +1,12 @@
 # Managed by zsh/deploy.sh; deployed header records the checkout path.
 
-export EDITOR="${EDITOR:-vim}"
-
 typeset -U path PATH
-path=("$HOME/.local/bin" $path)
-export PATH
+
+if command -v nvim >/dev/null 2>&1; then
+    export EDITOR="nvim"
+elif [[ -z "${EDITOR:-}" ]]; then
+    export EDITOR="vim"
+fi
 
 # Atuin is the managed history provider; keep zsh from maintaining a second one.
 HISTSIZE=0
