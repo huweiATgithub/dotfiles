@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+fail() {
+    printf 'FAIL: %s\n' "$*" >&2
+    exit 1
+}
+
+assert_equals() {
+    local expected=$1
+    local actual=$2
+    if [ "$expected" != "$actual" ]; then
+        printf 'Expected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
+        fail "values differ"
+    fi
+}
+
+make_setup_fixture() {
+    local fixture=$1
+    mkdir -p "$fixture/core" "$fixture/uv" "$fixture/vim" "$fixture/agents"
+    cp "$ROOT_DIR/setup.sh" "$fixture/setup.sh"
+    cp "$ROOT_DIR/core/env.sh" "$fixture/core/env.sh"
+    chmod +x "$fixture/setup.sh"
+
+    for name in core uv vim agents; do
+        cat > "$fixture/$name/deploy.sh" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' '$name' >> "\$DEPLOY_LOG"
+EOF
+        chmod +x "$fixture/$name/deploy.sh"
+    done
+}
+
+test_setup_prepends_core_target_for_selected_deploy() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim >/dev/null
+
+    assert_equals $'core\nuv\nvim' "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_runs_core_once_when_explicitly_requested() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" core uv vim >/dev/null
+
+    assert_equals $'core\nuv\nvim' "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_runs_core_first_for_full_deploy() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" >/dev/null
+
+    local first
+    first=$(sed -n '1p' "$tmp/deploy.log")
+    assert_equals "core" "$first"
+
+    local core_count uv_count
+    core_count=$(grep -cx 'core' "$tmp/deploy.log")
+    uv_count=$(grep -cx 'uv' "$tmp/deploy.log")
+    assert_equals "1" "$core_count"
+    assert_equals "1" "$uv_count"
+}
+
+test_setup_activates_core_environment_for_selected_deployer() {
+    local tmp home uv_first_path_entry selected_first_path_entry
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+    home="$tmp/home"
+
+    make_setup_fixture "$tmp"
+    cat > "$tmp/uv/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' uv >> "$DEPLOY_LOG"
+printf '%s\n' "$PATH" > "$UV_PATH_LOG"
+EOF
+    chmod +x "$tmp/uv/deploy.sh"
+    cat > "$tmp/agents/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' agents >> "$DEPLOY_LOG"
+printf '%s\n' "$PATH" > "$PATH_LOG"
+EOF
+    chmod +x "$tmp/agents/deploy.sh"
+
+    HOME="$home" DEPLOY_LOG="$tmp/deploy.log" UV_PATH_LOG="$tmp/uv-path.log" \
+        PATH_LOG="$tmp/path.log" "$tmp/setup.sh" agents >/dev/null
+
+    uv_first_path_entry=$(cut -d: -f1 "$tmp/uv-path.log")
+    selected_first_path_entry=$(cut -d: -f1 "$tmp/path.log")
+    assert_equals "$home/.local/bin" "$uv_first_path_entry"
+    assert_equals "$home/.local/bin" "$selected_first_path_entry"
+}
+
+test_setup_stops_when_core_deploy_fails() {
+    local tmp status
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    cat > "$tmp/core/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' core >> "$DEPLOY_LOG"
+exit 31
+EOF
+    chmod +x "$tmp/core/deploy.sh"
+
+    set +e
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim >/dev/null 2>&1
+    status=$?
+    set -e
+
+    assert_equals "31" "$status"
+    assert_equals "core" "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_rejects_unknown_targets() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    if DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" missing >/tmp/setup-test.out 2>&1; then
+        fail "unknown target succeeded"
+    fi
+    grep -Fq "unknown config 'missing'" /tmp/setup-test.out || fail "missing unknown-target error"
+}
+
+test_setup_prepends_core_target_for_selected_deploy
+test_setup_runs_core_once_when_explicitly_requested
+test_setup_runs_core_first_for_full_deploy
+test_setup_activates_core_environment_for_selected_deployer
+test_setup_stops_when_core_deploy_fails
+test_setup_rejects_unknown_targets
+
+printf 'setup tests passed\n'
