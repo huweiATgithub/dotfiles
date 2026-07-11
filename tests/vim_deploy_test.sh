@@ -1546,8 +1546,8 @@ test_readme_does_not_claim_coc_release_branch_bug() {
 test_readme_selective_deployment_mentions_core_uv() {
     local readme="$ROOT_DIR/README.md"
 
-    assert_matches "$readme" '^\./setup\.sh[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core config uv plus the named configs$'
-    assert_matches "$readme" '^\.\\setup\.ps1[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core config uv plus the named configs$'
+    assert_matches "$readme" '^\./setup\.sh[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core then uv, plus the named configs$'
+    assert_matches "$readme" '^\.\\setup\.ps1[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core then uv, plus the named configs$'
     assert_not_contains "$readme" 'deploy only the named configs'
 }
 

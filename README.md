@@ -12,12 +12,12 @@ Direct component deploy scripts remain technically callable. Making the top-leve
 
 ```sh
 ./setup.sh              # deploy every config
-./setup.sh vim agents   # deploy core config uv plus the named configs
+./setup.sh vim agents   # deploy core then uv, plus the named configs
 ```
 
 ```powershell
 .\setup.ps1              # deploy every config
-.\setup.ps1 vim agents   # deploy core config uv plus the named configs
+.\setup.ps1 vim agents   # deploy core then uv, plus the named configs
 ```
 
 ## Core
@@ -64,7 +64,7 @@ The plugin manager is installed at `$HOME/.vim/autoload`, which is on Vim's defa
 
 The Linux deploy script installs Vim if missing, installs the official stable Neovim binary into `$XDG_DATA_HOME/dotfiles/nvim-linux-x86_64` when `nvim` is missing or older than 0.11.3, and symlinks it to `$HOME/.local/bin/nvim`.
 
-After proving Neovim, deployment maintains a narrowly marked editor block at the end of the configured active shell's startup file: `$HOME/.bashrc` for Bash or `${ZDOTDIR:-$HOME}/.zshrc` for Zsh. The block forces `EDITOR=nvim` whenever `nvim` resolves, falls back to `vim` only when Neovim is unavailable and `EDITOR` is empty, and preserves all content outside its markers. Start a new shell or reload that startup file to apply the persisted editor policy.
+After proving Neovim, deployment maintains a narrowly marked editor block at the end of the startup file for the configured shell named by `$SHELL`: `$HOME/.bashrc` for Bash or `${ZDOTDIR:-$HOME}/.zshrc` for Zsh. The block forces `EDITOR=nvim` whenever `nvim` resolves, falls back to `vim` only when Neovim is unavailable and `EDITOR` is empty, and preserves all content outside its markers. Start a new shell or reload that startup file to apply the persisted editor policy.
 
 Before copying configuration, deployment requires uv and resolves a complete Node/npm runtime from the active `PATH` or nvm. It then copies `.vimrc`, `.ideavimrc`, `.vim/`, and `init.vim` into their home/config locations, installs `vim-plug`, uses uv to create or update a dedicated Neovim Python environment at `$XDG_DATA_HOME/dotfiles/nvim-python`, installs the Neovim Node provider with the selected npm, writes `$HOME/.vim/dotfiles-providers.vim`, and runs `nvim --headless +PlugInstall +qall`.
 
@@ -74,7 +74,7 @@ Vim/Neovim installation and provider environment/host creation are guarded. Pyth
 
 #### Windows [vim/deploy.ps1](vim/deploy.ps1)
 
-The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves uv from `PATH`, `$HOME\.local\bin`, or the sibling core deployer, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
+The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves uv from `PATH`, `$HOME\.local\bin`, or the sibling uv deployer, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
 
 Deployment resolves and proves Node and its matching npm, derives the Node-provider JavaScript entrypoint from npm's global root, and installs the global `neovim` package only when that entrypoint is missing. It prepends the proven Node directory to the editor process `PATH` and writes `g:python3_host_prog`, `g:coc_node_path`, and `g:node_host_prog` to `$HOME\.vim\dotfiles-providers.vim`, with `g:node_host_prog` naming the JavaScript entrypoint.
 
