@@ -9,14 +9,15 @@ elif [[ -z "${EDITOR:-}" ]]; then
 fi
 
 if (( $+commands[nvim] )); then
-    alias vim='nvim'
-    alias vi='nvim'
-    alias v='nvim'
+    # Escape the selected command so an existing alias cannot redirect these mappings.
+    alias vim='\nvim'
+    alias vi='\nvim'
+    alias v='\nvim'
 elif (( $+commands[vim] )); then
-    alias vi='vim'
-    alias v='vim'
+    alias vi='\vim'
+    alias v='\vim'
 elif (( $+commands[vi] )); then
-    alias v='vi'
+    alias v='\vi'
 fi
 
 # Atuin is the managed history provider; keep zsh from maintaining a second one.

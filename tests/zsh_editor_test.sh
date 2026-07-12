@@ -176,7 +176,7 @@ test_editor_aliases_prefer_nvim() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=nvim\nvi=nvim\nv=nvim' "$aliases"
+    assert_equals $'vim=\\nvim\nvi=\\nvim\nv=\\nvim' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vim --from-vim; vi --from-vi; v --from-v'
@@ -193,7 +193,7 @@ test_editor_aliases_fall_back_to_vim() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=\nvi=vim\nv=vim' "$aliases"
+    assert_equals $'vim=\nvi=\\vim\nv=\\vim' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vim --from-vim; vi --from-vi; v --from-v'
@@ -209,7 +209,7 @@ test_editor_aliases_fall_back_to_vi() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=\nvi=\nv=vi' "$aliases"
+    assert_equals $'vim=\nvi=\nv=\\vi' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vi --from-vi; v --from-v'
@@ -238,11 +238,56 @@ test_editor_alias_selection_ignores_preexisting_aliases() {
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config \
         "$tmp/home" "$tmp/bin" 'alias vim=decoy')
-    assert_equals $'vim=decoy\nvi=\nv=vi' "$aliases"
+    assert_equals $'vim=decoy\nvi=\nv=\\vi' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'v --from-v' 'alias vim=decoy'
     assert_equals 'vi --from-v' "$(cat "$tmp/editor.log")"
+}
+
+test_editor_aliases_bypass_preexisting_selected_aliases() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local aliases
+    local case_dir
+    local commands
+    local expected_aliases
+    local expected_log
+    local selected
+    for selected in nvim vim vi; do
+        case_dir="$tmp/$selected"
+        write_logging_editor "$case_dir/bin/$selected"
+        write_logging_editor "$case_dir/bin/decoy"
+
+        case "$selected" in
+            nvim)
+                expected_aliases=$'vim=\\nvim\nvi=\\nvim\nv=\\nvim'
+                commands='vim --from-vim; vi --from-vi; v --from-v'
+                expected_log=$'nvim --from-vim\nnvim --from-vi\nnvim --from-v'
+                ;;
+            vim)
+                expected_aliases=$'vim=decoy\nvi=\\vim\nv=\\vim'
+                commands='vi --from-vi; v --from-v'
+                expected_log=$'vim --from-vi\nvim --from-v'
+                ;;
+            vi)
+                expected_aliases=$'vim=\nvi=decoy\nv=\\vi'
+                commands='v --from-v'
+                expected_log='vi --from-v'
+                ;;
+        esac
+
+        aliases=$(editor_aliases_after_sourcing_zsh_config \
+            "$case_dir/home" "$case_dir/bin" "alias $selected=decoy")
+        assert_equals "$expected_aliases" "$aliases"
+
+        run_editor_alias_commands \
+            "$case_dir/home" "$case_dir/bin" "$case_dir/editor.log" \
+            "$commands" "alias $selected=decoy"
+        assert_equals "$expected_log" "$(cat "$case_dir/editor.log")"
+    done
 }
 
 test_editor_defaults_to_nvim_when_available
@@ -255,5 +300,6 @@ test_editor_aliases_fall_back_to_vim
 test_editor_aliases_fall_back_to_vi
 test_editor_aliases_remain_absent_without_supported_editor
 test_editor_alias_selection_ignores_preexisting_aliases
+test_editor_aliases_bypass_preexisting_selected_aliases
 
 printf 'zsh editor tests passed\n'
