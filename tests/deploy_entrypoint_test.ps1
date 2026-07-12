@@ -16,6 +16,12 @@ function Assert-Equal($expected, $actual, [string]$message) {
     }
 }
 
+function Assert-ExactString([string]$expected, [string]$actual, [string]$message) {
+    if (-not [string]::Equals($expected, $actual, [System.StringComparison]::Ordinal)) {
+        Fail "$message. Expected '$expected', got '$actual'"
+    }
+}
+
 $harnessSource = @'
 param(
     [Parameter(Mandatory = $true)][string]$Deployer,
@@ -104,7 +110,7 @@ try {
 
             Assert-Equal 2 $exitCode "$component $caseName context returned the wrong status"
             Assert-Equal "" $stdoutText "$component $caseName context wrote to stdout"
-            Assert-Equal $expectedStderr $stderrText "$component $caseName context did not write exactly one expected stderr line"
+            Assert-ExactString $expectedStderr $stderrText "$component $caseName context did not write exactly one expected stderr line"
             Assert-Equal "" ([System.IO.File]::ReadAllText($mutationLog)) "$component $caseName context reached a mutation tripwire"
             $homeEntries = @(Get-ChildItem -LiteralPath $testHome -Force -ErrorAction SilentlyContinue)
             Assert-Equal 0 $homeEntries.Count "$component $caseName context changed its temporary HOME"
