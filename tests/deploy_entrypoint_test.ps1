@@ -98,12 +98,13 @@ try {
                 $ErrorActionPreference = $previousPreference
             }
             $stdoutText = [System.IO.File]::ReadAllText($stdout)
-            $stderrText = [System.IO.File]::ReadAllText($stderr).Trim()
+            $stderrText = [System.IO.File]::ReadAllText($stderr)
             $expected = "Error: direct invocation of $component\deploy.ps1 is unsupported. Run: & `"$(Join-Path $rootDir 'setup.ps1')`" $component"
+            $expectedStderr = $expected + [Environment]::NewLine
 
             Assert-Equal 2 $exitCode "$component $caseName context returned the wrong status"
             Assert-Equal "" $stdoutText "$component $caseName context wrote to stdout"
-            Assert-Equal $expected $stderrText "$component $caseName context omitted exact setup guidance"
+            Assert-Equal $expectedStderr $stderrText "$component $caseName context did not write exactly one expected stderr line"
             Assert-Equal "" ([System.IO.File]::ReadAllText($mutationLog)) "$component $caseName context reached a mutation tripwire"
             $homeEntries = @(Get-ChildItem -LiteralPath $testHome -Force -ErrorAction SilentlyContinue)
             Assert-Equal 0 $homeEntries.Count "$component $caseName context changed its temporary HOME"

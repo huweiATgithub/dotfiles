@@ -108,9 +108,10 @@ EOF
 }
 
 test_setup_stops_when_core_deploy_fails() {
-    local tmp status
+    local tmp home status initial_core_path
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' RETURN
+    home="$tmp/home"
 
     make_setup_fixture "$tmp"
     cat > "$tmp/core/deploy.sh" <<'EOF'
@@ -119,16 +120,23 @@ if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
     exit 97
 fi
 shift
+printf '%s\n' "$PATH" > "$CORE_PATH_LOG"
 printf '%s\n' core >> "$DEPLOY_LOG"
 exit 31
 EOF
     chmod +x "$tmp/core/deploy.sh"
 
     set +e
-    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim >/dev/null 2>&1
+    HOME="$home" DEPLOY_LOG="$tmp/deploy.log" CORE_PATH_LOG="$tmp/core-path.log" \
+        "$tmp/setup.sh" vim >/dev/null 2>&1
     status=$?
     set -e
 
+    [ -f "$tmp/core-path.log" ] || fail "failing core did not record its initial PATH"
+    initial_core_path=$(cat "$tmp/core-path.log")
+    case ":$initial_core_path:" in
+        *":$home/.local/bin:"*) fail "core environment was active before the core child failed" ;;
+    esac
     assert_equals "31" "$status"
     assert_equals "core" "$(cat "$tmp/deploy.log")"
 }

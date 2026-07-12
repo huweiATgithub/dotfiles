@@ -41,6 +41,7 @@ function New-SetupFixture {
         Log = Join-Path $path "deploy.log"
         PathLog = Join-Path $path "path.log"
         UvPathLog = Join-Path $path "uv-path.log"
+        CorePathLog = Join-Path $path "core-path.log"
     }
 
     Add-LoggingDeployer -Fixture $fixture -Name "core"
@@ -115,6 +116,7 @@ function Invoke-SetupFixture {
         DOTFILES_TEST_HOME = $fixture.Home
         PATH_LOG = $fixture.PathLog
         UV_PATH_LOG = $fixture.UvPathLog
+        CORE_PATH_LOG = $fixture.CorePathLog
     }
     $previous = @{}
     foreach ($name in $environment.Keys) {
@@ -241,6 +243,7 @@ exit 13
 function Test-CoreFailureStopsUvAndSelectedTargets {
     $fixture = New-SetupFixture
     $failingCoreSource = @'
+[System.IO.File]::WriteAllText($env:CORE_PATH_LOG, $env:Path)
 [System.IO.File]::AppendAllText(
     $env:DEPLOY_LOG,
     "core" + [System.Environment]::NewLine
@@ -252,10 +255,15 @@ exit 31
 
     $result = Invoke-SetupFixture -Fixture $fixture -Targets @("vim")
     $log = Read-DeployLog $fixture
+    $localBin = Join-Path $fixture.Home ".local\bin"
 
     if ($result.ExitCode -eq 0) {
         Fail "core child exit 31 was reported as setup success"
     }
+    if (-not [System.IO.File]::Exists($fixture.CorePathLog)) {
+        Fail "failing core did not record its initial PATH"
+    }
+    Assert-NotContains ([System.IO.File]::ReadAllText($fixture.CorePathLog)) $localBin "core environment was active before the core child failed"
     Assert-Contains $result.Output "Deployment failed for core with exit code 31" "setup did not report the core child exit code"
     Assert-Equal "core" $log "setup ran uv or a selected target after core failure"
     Assert-NotContains $log "uv" "uv ran after core failure"

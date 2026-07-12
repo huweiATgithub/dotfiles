@@ -20,6 +20,7 @@ assert_rejected() {
     local home="$case_dir/home"
     local stdout="$case_dir/stdout"
     local stderr="$case_dir/stderr"
+    local expected_stderr="$case_dir/expected-stderr"
     local mutation_log="$case_dir/mutations"
     local status=0
     mkdir -p "$home"
@@ -32,8 +33,10 @@ assert_rejected() {
 
     [ "$status" -eq 2 ] || fail "$component $case_name exited $status instead of 2"
     [ ! -s "$stdout" ] || fail "$component $case_name wrote to stdout: $(cat "$stdout")"
-    grep -Fqx "Error: direct invocation of $component/deploy.sh is unsupported. Run: $ROOT_DIR/setup.sh $component" "$stderr" ||
-        fail "$component $case_name omitted the exact replacement command"
+    printf 'Error: direct invocation of %s/deploy.sh is unsupported. Run: %s/setup.sh %s\n' \
+        "$component" "$ROOT_DIR" "$component" > "$expected_stderr"
+    cmp -s "$expected_stderr" "$stderr" ||
+        fail "$component $case_name did not write exactly one expected stderr line"
     [ ! -s "$mutation_log" ] || fail "$component $case_name reached mutation boundary: $(cat "$mutation_log")"
     [ -z "$(find "$home" -mindepth 1 -print -quit)" ] || fail "$component $case_name changed its temporary HOME"
 }
