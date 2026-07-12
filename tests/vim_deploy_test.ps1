@@ -577,7 +577,7 @@ function Invoke-IsolatedVimDeploy {
     }
 
     try {
-        & $script:DeployScript -EnvironmentTarget Process 2>&1 | ForEach-Object {
+        & $script:DeployScript -DotfilesSetupChild -EnvironmentTarget Process 2>&1 | ForEach-Object {
             [void]$records.Add($_.ToString())
         }
     } catch {
@@ -681,7 +681,7 @@ try {
 
         $caught = $null
         try {
-            & $script:DeployScript -EnvironmentTarget Machine
+            & $script:DeployScript -DotfilesSetupChild -EnvironmentTarget Machine
         } catch {
             $caught = $_
         }

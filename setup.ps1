@@ -45,7 +45,7 @@ foreach ($name in $selected) {
 foreach ($name in $targets) {
     Write-Host "Deploying $name"
     $deployer = "$PSScriptRoot\$name\deploy.ps1"
-    & $powerShellCommand.Source -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $deployer
+    & $powerShellCommand.Source -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $deployer -DotfilesSetupChild
     $deployExitCode = $LASTEXITCODE
     if ($deployExitCode -ne 0) {
         throw "Deployment failed for $name with exit code $deployExitCode"

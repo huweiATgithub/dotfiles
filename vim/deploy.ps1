@@ -1,4 +1,5 @@
 param(
+    [switch]$DotfilesSetupChild,
     [ValidateSet("User", "Process")]
     [string]$EnvironmentTarget = "User"
 )
@@ -6,6 +7,10 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $setupScript = Join-Path $repoRoot "setup.ps1"
+if (-not $DotfilesSetupChild) {
+    [Console]::Error.WriteLine("Error: direct invocation of vim\deploy.ps1 is unsupported. Run: & `"$setupScript`" vim")
+    exit 2
+}
 
 function ConvertTo-VimPath($path) {
     return $path.Replace('\', '/').Replace("'", "''")

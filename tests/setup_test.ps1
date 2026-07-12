@@ -71,7 +71,12 @@ function Add-Deployer {
 
     $directory = Join-Path $fixture.Path $name
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $directory "deploy.ps1"), $source, $utf8NoBom)
+    $contextPrologue = @'
+param([switch]$DotfilesSetupChild)
+if (-not $DotfilesSetupChild) { exit 97 }
+'@
+    $guardedSource = $contextPrologue + [System.Environment]::NewLine + $source
+    [System.IO.File]::WriteAllText((Join-Path $directory "deploy.ps1"), $guardedSource, $utf8NoBom)
 }
 
 function Add-LoggingDeployer($fixture, [string]$name) {
@@ -257,6 +262,50 @@ exit 31
     Assert-NotContains $log "vim" "selected target ran after core failure"
 }
 
+function Test-FullDeploymentRunsEveryTargetOnceWithCoreFirst {
+    $fixture = New-SetupFixture
+    Add-LoggingDeployer -Fixture $fixture -Name "vim"
+    Add-LoggingDeployer -Fixture $fixture -Name "agents"
+
+    $result = Invoke-SetupFixture -Fixture $fixture
+    $lines = @([System.IO.File]::ReadAllLines($fixture.Log))
+
+    Assert-Equal 0 $result.ExitCode "full setup fixture should succeed"
+    Assert-Equal "core" $lines[0] "full setup did not start with core"
+    Assert-Equal "uv" $lines[1] "full setup did not run uv second"
+    foreach ($target in @("core", "uv", "vim", "agents")) {
+        Assert-Equal 1 @($lines | Where-Object { $_ -eq $target }).Count "$target did not run exactly once"
+    }
+}
+
+function Test-UnknownTargetFailsBeforeDeployment {
+    $fixture = New-SetupFixture
+    $result = Invoke-SetupFixture -Fixture $fixture -Targets @("missing")
+
+    if ($result.ExitCode -eq 0) { Fail "unknown target succeeded" }
+    Assert-Contains $result.Output "unknown config 'missing'" "unknown-target error was not explicit"
+    if ([System.IO.File]::Exists($fixture.Log)) {
+        Assert-Equal "" ([System.IO.File]::ReadAllText($fixture.Log)) "deployment started for an unknown target"
+    }
+}
+
+function Test-UvFailureStopsSelectedTargets {
+    $fixture = New-SetupFixture
+    $source = @'
+[System.IO.File]::AppendAllText($env:DEPLOY_LOG, "uv" + [System.Environment]::NewLine)
+exit 32
+'@
+    Add-Deployer -Fixture $fixture -Name "uv" -Source $source
+    Add-LoggingDeployer -Fixture $fixture -Name "vim"
+
+    $result = Invoke-SetupFixture -Fixture $fixture -Targets @("vim")
+    $log = Read-DeployLog $fixture
+
+    if ($result.ExitCode -eq 0) { Fail "uv child exit 32 was reported as success" }
+    Assert-Contains $result.Output "Deployment failed for uv with exit code 32" "setup omitted the uv child exit code"
+    Assert-Equal (@("core", "uv") -join [System.Environment]::NewLine) $log "selected target ran after uv failure"
+}
+
 New-Item -ItemType Directory -Path $suiteRoot -Force | Out-Null
 try {
     Test-CoreTargetsRunOnceBeforeSelectedTargets
@@ -264,6 +313,9 @@ try {
     Test-HandledNativeFailureDoesNotLeakIntoSetupStatus
     Test-ExplicitChildFailureStopsLaterTargets
     Test-CoreFailureStopsUvAndSelectedTargets
+    Test-FullDeploymentRunsEveryTargetOnceWithCoreFirst
+    Test-UnknownTargetFailsBeforeDeployment
+    Test-UvFailureStopsSelectedTargets
 }
 finally {
     Remove-Item -Path $suiteRoot -Recurse -Force -ErrorAction SilentlyContinue
