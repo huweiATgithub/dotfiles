@@ -16,14 +16,14 @@
 - [x] Create a GitHub issue for clipboard behavior; do not solve clipboard in this pass. Issue: https://github.com/huweiATgithub/dotfiles/issues/2
 - [x] Update and test README deployment notes.
 - [x] Guard repeatable installations and provider environment creation, and stop on checked deployment failures.
-- [x] Add cross-platform `core`, ordered before `uv`, to own the user-local-bin PATH and activate it for the current canonical setup process.
+- [x] Add cross-platform `core`, ordered before `uv`, to own the user-local-bin PATH and activate it for the current top-level setup process.
 - [x] Persist the Neovim editor policy through the active Bash/Zsh startup file on Linux and the user environment on Windows; on Unix, also persist `vim`, `vi`, and `v` aliases to Neovim, with Zsh independently enforcing the editor result and an ordered `nvim > vim > vi` command fallback.
-- [x] Document the new-shell requirement and defer direct component-call enforcement to issue #3: https://github.com/huweiATgithub/dotfiles/issues/3
+- [x] Make `setup.sh` and `setup.ps1` the only supported public deployment entrypoints and reject direct component calls before probes or mutation. Issue: https://github.com/huweiATgithub/dotfiles/issues/3
 
 ## Current Decisions
 
 - Vim, Neovim, and IdeaVim config files are repo-owned and may be overwritten by deployment.
 - Shell entrypoints remain user/tool-owned outside narrowly managed blocks. Core owns only its marked PATH blocks in `.bashrc` and `.zshenv`; Vim owns only its marked editor and command-alias block in the configured `.bashrc` or `.zshrc`, and both preserve content outside their markers.
-- `setup.sh` and `setup.ps1` are the canonical deployment entrypoints. Direct component invocation remains technically possible until issue #3 is implemented.
+- `setup.sh` and `setup.ps1` are the only supported public deployment entrypoints. Direct component invocation is rejected before probes or mutation. The error names the corresponding setup command.
 - Clipboard support is deferred to a later session.
 - A full Lua migration is out of scope for this pass.

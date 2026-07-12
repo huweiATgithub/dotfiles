@@ -1617,6 +1617,30 @@ test_readme_documents_windows_provider_runtime() {
     assert_text_contains "$windows_section" 'Only when deployment finds a matching `python3*.dll` under Python'\''s resolved `sys.base_prefix`'
 }
 
+test_readme_documents_setup_only_entrypoints() {
+    local readme="$ROOT_DIR/README.md"
+
+    assert_contains "$readme" 'the only supported public deployment entrypoints'
+    assert_contains "$readme" 'Component deploy scripts are internal implementation files'
+    assert_not_contains "$readme" 'Making the top-level setup entrypoints the only supported public interface is deferred'
+    assert_not_contains "$readme" 'or the sibling uv deployer'
+    assert_contains "$readme" 'not a full deployment entrypoint'
+    assert_contains "$readme" 'Top-level setup activates this policy immediately'
+    assert_contains "$readme" 'after top-level setup has deployed the core uv component'
+    assert_not_contains "$readme" '`vim/deploy.sh` expects network access'
+}
+
+test_current_deployment_decisions_complete_issue_3() {
+    local tasks="$ROOT_DIR/vim/DEPLOYMENT_TASKS.md"
+
+    assert_contains "$tasks" '`setup.sh` and `setup.ps1` are the only supported public deployment entrypoints.'
+    assert_contains "$tasks" 'Direct component invocation is rejected before probes or mutation.'
+    assert_not_contains "$tasks" 'defer direct component-call enforcement to issue #3'
+    assert_not_contains "$tasks" 'Direct component invocation remains technically possible until issue #3 is implemented.'
+    assert_contains "$tasks" 'current top-level setup process'
+    assert_contains "$tasks" 'editor and command-alias block'
+}
+
 test_vim_deployment_checklist_matches_implementation() {
     local tasks="$ROOT_DIR/vim/DEPLOYMENT_TASKS.md"
 
@@ -1680,6 +1704,8 @@ test_readme_does_not_claim_coc_release_branch_bug
 test_readme_selective_deployment_mentions_core_uv
 test_readme_documents_linux_node_provider_resolution
 test_readme_documents_windows_provider_runtime
+test_readme_documents_setup_only_entrypoints
+test_current_deployment_decisions_complete_issue_3
 test_vim_deployment_checklist_matches_implementation
 
 printf 'vim deploy tests passed\n'
