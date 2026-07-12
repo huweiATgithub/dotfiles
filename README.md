@@ -64,7 +64,7 @@ The plugin manager is installed at `$HOME/.vim/autoload`, which is on Vim's defa
 
 The Linux deploy script installs Vim if missing, installs the official stable Neovim binary into `$XDG_DATA_HOME/dotfiles/nvim-linux-x86_64` when `nvim` is missing or older than 0.11.3, and symlinks it to `$HOME/.local/bin/nvim`.
 
-After proving Neovim, deployment maintains a narrowly marked editor block at the end of the startup file for the configured shell named by `$SHELL`: `$HOME/.bashrc` for Bash or `${ZDOTDIR:-$HOME}/.zshrc` for Zsh. The block forces `EDITOR=nvim` whenever `nvim` resolves, falls back to `vim` only when Neovim is unavailable and `EDITOR` is empty, and preserves all content outside its markers. Start a new shell or reload that startup file to apply the persisted editor policy.
+After proving Neovim, deployment maintains a narrowly marked editor block at the end of the startup file for the configured shell named by `$SHELL`: `$HOME/.bashrc` for Bash or `${ZDOTDIR:-$HOME}/.zshrc` for Zsh. The block forces `EDITOR=nvim` whenever `nvim` resolves, falls back to `vim` only when Neovim is unavailable and `EDITOR` is empty, and preserves all content outside its markers. The same block unconditionally aliases `vim`, `vi`, and `v` to the escaped `nvim` command because deployment has already proven Neovim; the escape prevents an existing `nvim` alias from redirecting these mappings. Start a new shell or reload that startup file to apply the persisted editor policy.
 
 Before copying configuration, deployment requires uv and resolves a complete Node/npm runtime from the active `PATH` or nvm. It then copies `.vimrc`, `.ideavimrc`, `.vim/`, and `init.vim` into their home/config locations, installs `vim-plug`, uses uv to create or update a dedicated Neovim Python environment at `$XDG_DATA_HOME/dotfiles/nvim-python`, installs the Neovim Node provider with the selected npm, writes `$HOME/.vim/dotfiles-providers.vim`, and runs `nvim --headless +PlugInstall +qall`.
 
@@ -112,7 +112,7 @@ The [zsh](zsh) directory manages a Zsh login-shell setup with Antidote plugins a
 
 ### Configurations
 
-- [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, a Neovim-first editor policy that consumes the core-provided user-local-bin PATH, Atuin-backed history, prompt fallback, completion setup, phased Antidote loading, and tool-generated Atuin/Starship/zoxide initialization.
+- [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, a Neovim-first `EDITOR` policy and ordered `nvim > vim > vi` command aliases that consume the core-provided user-local-bin PATH, Atuin-backed history, prompt fallback, completion setup, phased Antidote loading, and tool-generated Atuin/Starship/zoxide initialization.
 - [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest grouped by load phase.
 - [starship.toml](zsh/starship.toml): managed Starship config with repo status disabled.
 
@@ -124,7 +124,7 @@ The Linux deploy script installs `zsh` and `git` if they are missing, installs o
 
 Deployment copies the repo-owned Zsh files to `$HOME/.config/dotfiles/zsh/`, writes marked blocks in `$HOME/.zshenv` and `$HOME/.zshrc`, generates `plugins.pre-compinit.zsh` and `plugins.post-compinit.zsh` from the phased Antidote manifest, and sets Zsh as the login shell with `chsh`.
 
-The core component supplies `$HOME/.local/bin` through `.zshenv` before the repo-managed Zsh config loads. Zsh independently forces `EDITOR=nvim` whenever `nvim` is available; only when Neovim is unavailable does it preserve a non-empty inherited editor or default an empty value to `vim`.
+The core component supplies `$HOME/.local/bin` through `.zshenv` before the repo-managed Zsh config loads. Zsh independently forces `EDITOR=nvim` whenever `nvim` is available; only when Neovim is unavailable does it preserve a non-empty inherited editor or default an empty value to `vim`. It separately selects the first available external command in `nvim`, `vim`, `vi` order, aliases lower-priority editor names to that selection, and maps `v` to it.
 
 ## Agents
 A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [agents](agents).

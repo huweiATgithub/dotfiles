@@ -8,6 +8,18 @@ elif [[ -z "${EDITOR:-}" ]]; then
     export EDITOR="vim"
 fi
 
+if (( $+commands[nvim] )); then
+    # Escape the selected command so an existing alias cannot redirect these mappings.
+    alias vim='\nvim'
+    alias vi='\nvim'
+    alias v='\nvim'
+elif (( $+commands[vim] )); then
+    alias vi='\vim'
+    alias v='\vim'
+elif (( $+commands[vi] )); then
+    alias v='\vi'
+fi
+
 # Atuin is the managed history provider; keep zsh from maintaining a second one.
 HISTSIZE=0
 SAVEHIST=0
