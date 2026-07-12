@@ -12,7 +12,7 @@ The top-level setup scripts own dependency ordering. In particular, Vim consumes
 - Give setup an explicit private argument for legitimate component invocation.
 - Preserve target validation, `core` then `uv` ordering, deduplication, current-run core environment activation, process isolation, and child failure propagation.
 - Remove the Unix and Windows Vim-to-uv deployer calls.
-- Make Vim prove uv as an input before starting Vim, Neovim, editor, provider, or plugin mutation.
+- Make Vim prove uv as an input without deploying or repairing it.
 - Add equivalent Linux and Windows tests for direct rejection and orchestrated success.
 - Update current deployment documentation to describe setup as the only supported interface.
 
@@ -90,7 +90,7 @@ Error: direct invocation of vim/deploy.sh is unsupported. Run: <repo-root>/setup
 Error: direct invocation of vim\deploy.ps1 is unsupported. Run: & "<repo-root>\setup.ps1" vim
 ```
 
-The same rejection applies when a caller supplies an incorrect look-alike argument. This is an interface guard, not proof of process ancestry.
+An explicitly false PowerShell switch or a wrong Unix context value follows the same custom rejection path. PowerShell may reject an unknown parameter during parameter binding before the script body runs. This is an interface guard, not proof of process ancestry.
 
 ## Component Boundaries
 
@@ -129,7 +129,7 @@ Windows follows the same sequence. Each deployer remains a fresh Windows PowerSh
 
 Vim no longer contains a path to `uv/deploy.sh` or `uv/deploy.ps1` and never launches a PowerShell child for uv deployment.
 
-After accepting its setup-child context, Vim resolves candidates from the active `PATH` and the managed local-bin location. It proves a candidate by running `uv --version`. This proof occurs before Vim or Neovim installation, editor persistence, provider environment creation, configuration copying, plugin-manager download, or plugin installation.
+After accepting its setup-child context, Vim resolves candidates from the active `PATH` and the managed local-bin location at its existing uv dependency boundary. It proves a candidate by running `uv --version`. Removing the child deployer does not otherwise reorder unrelated Vim, Neovim, editor, provider, or plugin work.
 
 If no candidate passes, Vim exits with an error explaining that uv should have been established by the orchestrator and tells the user to rerun the platform's setup command for Vim. It does not invoke an installer or another deployer.
 
@@ -153,7 +153,7 @@ Because setup runs uv first and stops on uv failure, a supported `setup.* vim` p
 Add one table-driven Bash suite and one table-driven PowerShell suite that enumerate the same tracked `*/deploy.sh` or `*/deploy.ps1` surface as setup. For every component they must prove:
 
 - invocation without the private context fails with status `2`;
-- an incorrect look-alike context also fails;
+- the recognized but false or wrong context form also fails with the custom rejection;
 - stderr names the attempted deployer and the exact setup replacement command;
 - no filesystem mutation appears in a temporary home;
 - package-manager, network, installer, executable-probe, and environment-write tripwires remain untouched.
@@ -183,9 +183,9 @@ Replace tests that require Vim to invoke the sibling uv deployer with tests prov
 
 - a valid PATH uv is proven and no sibling deployer process starts;
 - a broken PATH uv can fall back to a valid managed local uv without deploying anything;
-- missing or wholly unusable uv fails before Vim-specific mutation;
+- missing or wholly unusable uv stops the remaining downstream Vim deployment work;
 - the error names `setup.sh vim` or `setup.ps1 vim`;
-- no uv installer, sibling deployer, configuration copy, provider generation, or plugin installation occurs after uv proof failure;
+- no uv installer or sibling deployer runs, and no downstream configuration copy, provider generation, or plugin installation occurs after uv proof failure;
 - static Windows assertions no longer require `$uvDeploy` or `$corePowerShellCommand`.
 
 ### Verification matrix
@@ -219,9 +219,9 @@ No shared deployment-context library is introduced. The small guard is intention
 ## Completion Criteria
 
 - Both setup entrypoints are the only documented public deployment interface.
-- Every tracked component deployer rejects missing or invalid private context before probes or mutation and names the correct setup replacement.
+- Every tracked component deployer rejects a missing private context before probes or mutation and names the correct setup replacement; recognized false or wrong context forms do the same.
 - Selective and full setup fixtures prove core-first, once-only execution across the complete invocation graph.
-- Vim never invokes a uv deployer and proves uv before Vim-specific mutation.
+- Vim never invokes a uv deployer and still proves uv before consuming it for provider work.
 - Core, uv, and selected-child failures stop later targets on Linux and Windows.
 - All Bash and Windows PowerShell 5.1 suites, syntax/parse checks, and whitespace checks pass.
 - Current README and deployment decisions match the implemented boundary; historical planning artifacts remain unchanged.
