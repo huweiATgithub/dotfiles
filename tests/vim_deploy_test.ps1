@@ -697,8 +697,7 @@ try {
             $result = Invoke-IsolatedVimDeploy
             $log = Get-FixtureLog -Fixture $fixture
 
-            $coreCommand = "powershell|$($fixture.Bin)\powershell.exe|-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $(Join-Path $script:RepoRoot 'uv\deploy.ps1')"
-            Assert-Contains -Text $log -Expected $coreCommand -Message "the exact sibling core uv deployer was not invoked noninteractively"
+            Assert-NotContains -Text $log -Unexpected "powershell|$($fixture.Bin)\powershell.exe|" -Message "Vim invoked a sibling PowerShell deployer"
             Assert-Equal -Expected 0 -Actual $result.Status -Message "fresh deployment failed: $($result.Output)"
             Assert-Equal -Expected "nvim" -Actual $env:EDITOR -Message "fresh deployment did not force Neovim as the process editor"
             Assert-Contains -Text $log -Expected "uv|$($fixture.PathUv)|--version" -Message "uv was not proven"
@@ -781,8 +780,7 @@ try {
             $log = Get-FixtureLog -Fixture $fixture
             Assert-Equal -Expected 0 -Actual $second.Status -Message "second deployment failed: $($second.Output)"
             $coreLines = @(Get-ToolLogLines -Fixture $fixture -Tool "powershell" -Executable (Join-Path $fixture.Bin "powershell.exe"))
-            Assert-Equal -Expected 1 -Actual $coreLines.Count -Message "repeat deployment did not invoke the core uv child exactly once"
-            Assert-Contains -Text $coreLines[0] -Expected "|-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $(Join-Path $script:RepoRoot 'uv\deploy.ps1')" -Message "repeat deployment invoked the wrong core uv child"
+            Assert-Equal -Expected 0 -Actual $coreLines.Count -Message "repeat Vim deployment invoked a sibling deployer"
             Assert-NotContains -Text $log -Unexpected "uv|$($fixture.PathUv)|venv " -Message "existing Python environment was recreated"
             Assert-NotContains -Text $log -Unexpected "npm|$($fixture.Bin)\npm.exe|install -g neovim" -Message "existing Node-host JavaScript was reinstalled"
             Assert-Contains -Text $log -Expected "npm|$($fixture.Bin)\npm.exe|root -g" -Message "global npm root was not reconciled on repeat"
@@ -817,24 +815,23 @@ try {
         }
     }
 
-    Run-Test "core uv child failure stops before config mutation" {
-        $fixture = New-VimDeployFixture -Name "core-failure" -PathUv
+    Run-Test "missing uv stops without invoking a sibling deployer" {
+        $fixture = New-VimDeployFixture -Name "uv-missing"
         try {
             New-Item -ItemType Directory -Path (Split-Path $fixture.Provider -Parent) -Force | Out-Null
             [System.IO.File]::WriteAllText($fixture.Provider, "existing provider`r`n")
             Set-VimDeployFixtureEnvironment -Fixture $fixture
-            $env:DOTFILES_TEST_CORE_EXIT = "41"
             $result = Invoke-IsolatedVimDeploy
             $log = Get-FixtureLog -Fixture $fixture
 
-            $coreCommand = "powershell|$($fixture.Bin)\powershell.exe|-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $(Join-Path $script:RepoRoot 'uv\deploy.ps1')"
-            Assert-Contains -Text $log -Expected $coreCommand -Message "the exact sibling core uv child boundary was bypassed"
-            Assert-True -Condition ($result.Status -ne 0) -Message "core child nonzero was reported as success"
-            Assert-Contains -Text $result.Output -Expected "Native command failed with exit code 41" -Message "core child failure did not report the checked native error"
-            Assert-Equal -Expected "existing provider`r`n" -Actual ([System.IO.File]::ReadAllText($fixture.Provider)) -Message "provider was mutated after core failure"
-            Assert-PathMissing -Path (Join-Path $fixture.Home "_vimrc") -Message "config mutation started after core failure"
-            Assert-PathMissing -Path (Join-Path $fixture.LocalAppData "nvim\init.vim") -Message "Neovim config mutation started after core failure"
-            Assert-NotContains -Text $log -Unexpected "web|fixture|" -Message "network boundary was reached after core failure"
+            Assert-True -Condition ($result.Status -ne 0) -Message "Vim deployment succeeded without uv"
+            $expectedSetup = "Run: & `"$(Join-Path $script:RepoRoot 'setup.ps1')`" vim"
+            Assert-Contains -Text $result.Output -Expected $expectedSetup -Message "missing-uv failure omitted the exact setup replacement"
+            Assert-NotContains -Text $log -Unexpected "powershell|$($fixture.Bin)\powershell.exe|" -Message "Vim invoked a sibling uv deployer"
+            Assert-NotContains -Text $log -Unexpected "nvim|$($fixture.Bin)\nvim.exe|--headless" -Message "plugin installation ran after uv proof failure"
+            Assert-Equal -Expected "existing provider`r`n" -Actual ([System.IO.File]::ReadAllText($fixture.Provider)) -Message "provider changed after uv proof failure"
+            Assert-PathMissing -Path (Join-Path $fixture.Home "_vimrc") -Message "config mutation continued after uv proof failure"
+            Assert-PathMissing -Path (Join-Path $fixture.LocalAppData "nvim\init.vim") -Message "Neovim config mutation continued after uv proof failure"
         } finally {
             Remove-VimDeployFixture -Fixture $fixture
         }

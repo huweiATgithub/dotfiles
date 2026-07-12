@@ -827,7 +827,7 @@ PY
     assert_contains "$log" "uv pip install --python $python_env/bin/python -r $ROOT_DIR/vim/requirements-neovim.txt"
 }
 
-test_linux_deploy_installs_uv_when_called_directly() {
+test_linux_deploy_rejects_missing_uv_without_deploying_it() {
     local tmp
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' RETURN
@@ -836,15 +836,22 @@ test_linux_deploy_installs_uv_when_called_directly() {
     local fakebin="$tmp/bin"
     local log="$tmp/deploy.log"
     local node_prefix="$tmp/node-prefix"
+    local output="$tmp/deploy.out"
+    local status=0
     mkdir -p "$home" "$node_prefix/bin"
     make_stub_bin "$fakebin" "$home" "0.12.4" "no"
+    : > "$log"
 
-    run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
+    run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" \
+        > "$output" 2>&1 || status=$?
 
-    assert_file "$home/.local/bin/uv"
-    assert_contains "$log" "curl -LsSf -o"
-    assert_contains "$log" "uv venv $home/.local/share/dotfiles/nvim-python"
-    assert_contains "$log" "uv pip install --python $home/.local/share/dotfiles/nvim-python/bin/python -r $ROOT_DIR/vim/requirements-neovim.txt"
+    [ "$status" -ne 0 ] || fail "Vim deployment succeeded without uv"
+    assert_contains "$output" "Run: $ROOT_DIR/setup.sh vim"
+    assert_not_contains "$log" "curl -LsSf -o"
+    assert_not_contains "$log" "path-nvim --headless +PlugInstall +qall"
+    [ ! -e "$home/.local/bin/uv" ] || fail "Vim deployment installed uv"
+    [ ! -e "$home/.vimrc" ] || fail "Vim configuration copied after uv proof failure"
+    [ ! -e "$home/.vim/dotfiles-providers.vim" ] || fail "provider config written after uv proof failure"
 }
 
 test_linux_deploy_refines_uv_once_and_skips_broken_path_candidate() {
@@ -859,14 +866,27 @@ test_linux_deploy_refines_uv_once_and_skips_broken_path_candidate() {
     local python_env="$home/.local/share/dotfiles/nvim-python"
     mkdir -p "$home" "$node_prefix/bin"
     make_stub_bin "$fakebin" "$home" "0.12.4"
+    cat > "$home/.local/bin/uv" <<'UV'
+#!/usr/bin/env bash
+printf 'local-uv %s\n' "$*" >> "$DOTFILES_TEST_LOG"
+if [ "${1:-}" = "venv" ]; then
+    mkdir -p "$2/bin"
+    cat > "$2/bin/python" <<'PY'
+#!/usr/bin/env bash
+exit 0
+PY
+    chmod +x "$2/bin/python"
+fi
+UV
+    chmod +x "$home/.local/bin/uv"
 
     DOTFILES_TEST_BROKEN_PATH_UV=yes \
         run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
 
     assert_contains "$log" "path-uv --version"
-    assert_contains "$log" "installed-uv --version"
-    assert_contains "$log" "installed-uv venv $python_env"
-    assert_contains "$log" "installed-uv pip install --python $python_env/bin/python -r $ROOT_DIR/vim/requirements-neovim.txt"
+    assert_contains "$log" "local-uv --version"
+    assert_contains "$log" "local-uv venv $python_env"
+    assert_contains "$log" "local-uv pip install --python $python_env/bin/python -r $ROOT_DIR/vim/requirements-neovim.txt"
 
     local invalid_path_uv_calls
     invalid_path_uv_calls=$(grep -F "path-uv " "$log" | grep -Fv "path-uv --version" || true)
@@ -1481,13 +1501,10 @@ test_windows_deploy_uses_uv_python_provider() {
 
     assert_not_contains "$deploy" "micromamba"
     assert_not_contains "$deploy" "MAMBA_ROOT_PREFIX"
-    assert_contains "$deploy" '$corePowerShellCommand = Get-Command powershell -CommandType Application -ErrorAction Stop'
-    assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $corePowerShellCommand -Arguments @('
-    assert_contains "$deploy" '"-NonInteractive",'
-    assert_contains "$deploy" '"-File",'
+    assert_not_contains "$deploy" '$corePowerShellCommand'
+    assert_not_contains "$deploy" '$uvDeploy'
     assert_contains "$deploy" '$pathUvCommand = Get-Command uv -CommandType Application -ErrorAction SilentlyContinue'
     assert_contains "$deploy" '$localUv = Join-Path $HOME ".local\bin\uv.exe"'
-    assert_contains "$deploy" '$uvDeploy = Join-Path (Split-Path $PSScriptRoot -Parent) "uv\deploy.ps1"'
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $uvCandidate -Arguments @("--version")'
     assert_contains "$deploy" '$provenUvCommand = $uvCandidate'
     assert_contains "$deploy" '$pythonEnv = Join-Path $env:LOCALAPPDATA "dotfiles\nvim-python"'
@@ -1518,7 +1535,6 @@ test_windows_native_operations_use_checked_boundary() {
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $scoopCommand -Arguments @("install", "main/vim")'
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $scoopCommand -Arguments @("install", "main/neovim")'
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $scoopCommand -Arguments @("install", "main/nodejs")'
-    assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $corePowerShellCommand -Arguments @('
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $provenUvCommand -Arguments @("venv", $pythonEnv)'
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $provenUvCommand -Arguments @("pip", "install", "--python", $pythonHost, "-r", $requirements)'
     assert_contains "$deploy" 'Invoke-CheckedNativeCommand -Command $provenNpmCommand -Arguments @("install", "-g", "neovim")'
@@ -1634,7 +1650,7 @@ test_linux_deploy_uses_managed_nvim_after_node_path_prepend
 test_linux_deploy_keeps_current_nvim
 test_linux_deploy_keeps_existing_python_provider_env
 test_linux_deploy_uses_proven_uv_after_bare_path_changes
-test_linux_deploy_installs_uv_when_called_directly
+test_linux_deploy_rejects_missing_uv_without_deploying_it
 test_linux_deploy_refines_uv_once_and_skips_broken_path_candidate
 test_linux_deploy_ignores_hostile_outer_xdg_paths
 test_linux_deploy_skips_broken_node_pair_for_valid_nvm_runtime

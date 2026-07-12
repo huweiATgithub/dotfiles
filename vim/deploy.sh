@@ -2,6 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
 # shellcheck source=../core/env.sh
 . "$SCRIPT_DIR/../core/env.sh"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -441,15 +442,8 @@ ensure_uv() {
         return
     fi
 
-    local uv_deploy="$SCRIPT_DIR/../uv/deploy.sh"
-    if [ -x "$uv_deploy" ]; then
-        "$uv_deploy"
-    fi
-
-    if ! UV_PATH=$(resolve_valid_uv "$LOCAL_BIN/uv"); then
-        printf 'uv is required for the Neovim Python provider. Run ./setup.sh uv and retry.\n' >&2
-        exit 1
-    fi
+    printf 'uv is required for the Neovim Python provider. Run: %s/setup.sh vim\n' "$REPO_ROOT" >&2
+    exit 1
 }
 
 ensure_python_provider() {
