@@ -184,6 +184,13 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
+if [[ -o interactive ]]; then
+    bindkey -M viins '^A' beginning-of-line
+    bindkey -M viins '^E' end-of-line
+    bindkey -M emacs '^A' beginning-of-line
+    bindkey -M emacs '^E' end-of-line
+fi
+
 unfunction _dotfiles_zsh_bundle_plugins 2>/dev/null || true
 unfunction _dotfiles_zsh_plugins_file_has_bundles 2>/dev/null || true
 unfunction _dotfiles_zsh_filter_vendor_completions 2>/dev/null || true

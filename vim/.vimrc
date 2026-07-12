@@ -47,9 +47,11 @@ for key in ['<Up>', '<Down>', '<Left>', '<Right>']
   exec 'inoremap' key '<Nop>'
   exec 'cnoremap' key '<Nop>'
 endfor
-" In insert or command mode, move normally by using Ctrl
+" In insert or command mode, use Ctrl for editing and movement
+inoremap <C-a> <Home>
+inoremap <C-e> <End>
 inoremap <C-h> <Left>
-inoremap <C-j> <Down>
+inoremap <C-j> <CR>
 inoremap <C-k> <Up>
 inoremap <C-l> <Right>
 cnoremap <C-h> <Left>

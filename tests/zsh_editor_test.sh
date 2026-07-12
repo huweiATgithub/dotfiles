@@ -98,6 +98,36 @@ run_editor_alias_commands() {
     ' zsh "$ZSH_CONFIG" "$prelude" "$commands"
 }
 
+keybindings_after_sourcing_zsh_config_interactively() {
+    local home=$1
+    local path=$2
+
+    HOME="$home" PATH="$path" /usr/bin/zsh -f -i -c '
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins "^A"
+        bindkey -M viins "^E"
+        bindkey -M emacs "^A"
+        bindkey -M emacs "^E"
+    ' zsh "$ZSH_CONFIG"
+}
+
+keybindings_after_sourcing_zsh_config_noninteractively() {
+    local home=$1
+    local path=$2
+
+    HOME="$home" PATH="$path" /usr/bin/zsh -f -c '
+        bindkey -M viins "^A" self-insert
+        bindkey -M viins "^E" self-insert
+        bindkey -M emacs "^A" self-insert
+        bindkey -M emacs "^E" self-insert
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins "^A"
+        bindkey -M viins "^E"
+        bindkey -M emacs "^A"
+        bindkey -M emacs "^E"
+    ' zsh "$ZSH_CONFIG"
+}
+
 test_editor_defaults_to_nvim_when_available() {
     local tmp
     tmp=$(mktemp -d)
@@ -290,6 +320,32 @@ test_editor_aliases_bypass_preexisting_selected_aliases() {
     done
 }
 
+test_interactive_line_boundary_keybindings() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local bindings
+    bindings=$(keybindings_after_sourcing_zsh_config_interactively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^A" beginning-of-line\n"^E" end-of-line\n"^A" beginning-of-line\n"^E" end-of-line' \
+        "$bindings"
+}
+
+test_noninteractive_sourcing_preserves_line_boundary_keybindings() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local bindings
+    bindings=$(keybindings_after_sourcing_zsh_config_noninteractively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^A" self-insert\n"^E" self-insert\n"^A" self-insert\n"^E" self-insert' \
+        "$bindings"
+}
+
 test_editor_defaults_to_nvim_when_available
 test_editor_falls_back_to_vim_when_nvim_is_missing
 test_editor_forces_nvim_over_inherited_editor_when_available
@@ -301,5 +357,7 @@ test_editor_aliases_fall_back_to_vi
 test_editor_aliases_remain_absent_without_supported_editor
 test_editor_alias_selection_ignores_preexisting_aliases
 test_editor_aliases_bypass_preexisting_selected_aliases
+test_interactive_line_boundary_keybindings
+test_noninteractive_sourcing_preserves_line_boundary_keybindings
 
 printf 'zsh editor tests passed\n'
