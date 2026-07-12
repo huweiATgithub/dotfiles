@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    printf 'Error: direct invocation of uv/deploy.sh is unsupported. Run: %s/setup.sh uv\n' "$REPO_ROOT" >&2
+    exit 2
+fi
+shift
 LOCAL_BIN="$HOME/.local/bin"
 LOCAL_UV="$LOCAL_BIN/uv"
 

@@ -58,7 +58,7 @@ function Test-ProcessDeploymentPrependsLocalBinAndIsIdempotent {
     Set-FixtureHome $fixtureHome
     $env:Path = @($unrelatedFirst, $unrelatedSecond) -join ";"
 
-    & $deployScript -EnvironmentTarget Process
+    & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
 
     Assert-True (Test-Path -LiteralPath $localBin -PathType Container) "process deployment did not create local-bin"
     $entries = @($env:Path -split ";")
@@ -66,7 +66,7 @@ function Test-ProcessDeploymentPrependsLocalBinAndIsIdempotent {
     Assert-Equal (@($unrelatedFirst, $unrelatedSecond) -join ";") (@($entries[1], $entries[2]) -join ";") "unrelated PATH entries changed order"
 
     $pathAfterFirstRun = $env:Path
-    & $deployScript -EnvironmentTarget Process
+    & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
     Assert-Equal $pathAfterFirstRun $env:Path "second process deployment changed PATH"
 }
 
@@ -80,7 +80,7 @@ function Test-EquivalentLocalBinIsNotDuplicated {
     Set-FixtureHome $fixtureHome
     $env:Path = $initialPath
 
-    & $deployScript -EnvironmentTarget Process
+    & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
 
     Assert-Equal $initialPath $env:Path "mixed-case trailing-separator local-bin changed PATH"
     $localBinKey = Get-NormalizedPathEntry $localBin

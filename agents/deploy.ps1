@@ -1,4 +1,13 @@
+param([switch]$DotfilesSetupChild)
+
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$setupScript = Join-Path $repoRoot "setup.ps1"
+if (-not $DotfilesSetupChild) {
+    [Console]::Error.WriteLine("Error: direct invocation of agents\deploy.ps1 is unsupported. Run: & `"$setupScript`" agents")
+    exit 2
+}
+
 $Source = "$PSScriptRoot\AGENTS.md"
 
 # Returns $true if the file's git blob hash exists as an object in the

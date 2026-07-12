@@ -1,9 +1,16 @@
 param(
+    [switch]$DotfilesSetupChild,
     [ValidateSet("User", "Process")]
     [string]$EnvironmentTarget = "User"
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$setupScript = Join-Path $repoRoot "setup.ps1"
+if (-not $DotfilesSetupChild) {
+    [Console]::Error.WriteLine("Error: direct invocation of vim\deploy.ps1 is unsupported. Run: & `"$setupScript`" vim")
+    exit 2
+}
 
 function ConvertTo-VimPath($path) {
     return $path.Replace('\', '/').Replace("'", "''")
@@ -83,19 +90,6 @@ Invoke-CheckedNativeCommand -Command $nvimCommand -Arguments @("--version") | Ou
 $env:EDITOR = "nvim"
 [Environment]::SetEnvironmentVariable("EDITOR", "nvim", $EnvironmentTarget)
 
-# Run the core uv deployer before resolving uv for provider work
-$uvDeploy = Join-Path (Split-Path $PSScriptRoot -Parent) "uv\deploy.ps1"
-$corePowerShellCommand = Get-Command powershell -CommandType Application -ErrorAction Stop
-Invoke-CheckedNativeCommand -Command $corePowerShellCommand -Arguments @(
-    "-NoLogo",
-    "-NoProfile",
-    "-NonInteractive",
-    "-ExecutionPolicy",
-    "Bypass",
-    "-File",
-    $uvDeploy
-)
-
 # Resolve and prove uv from PATH or the local core installation
 $pathUvCommand = Get-Command uv -CommandType Application -ErrorAction SilentlyContinue |
     Select-Object -First 1
@@ -119,7 +113,7 @@ foreach ($uvCandidate in @($pathUvCommand, $localUvCommand)) {
     }
 }
 if (-not $provenUvCommand) {
-    throw "No working uv command is available for the Neovim Python provider"
+    throw "No working uv command is available for the Neovim Python provider. Run: & `"$setupScript`" vim"
 }
 
 # Create and update the dedicated Neovim Python environment

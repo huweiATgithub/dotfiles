@@ -43,7 +43,7 @@ EOF
     : > "$tmp/uv.log"
 
     UV_DEPLOY_TEST_LOG="$tmp/uv.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" > "$tmp/out"
+        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
 
     assert_contains "$tmp/out" "uv already installed"
     assert_contains "$tmp/uv.log" "path-uv --version"
@@ -84,7 +84,7 @@ INSTALL
 EOF
     chmod +x "$tmp/bin/curl"
 
-    UV_DEPLOY_TEST_LOG="$tmp/install.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" "$ROOT_DIR/uv/deploy.sh" > "$tmp/out"
+    UV_DEPLOY_TEST_LOG="$tmp/install.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
 
     [ -x "$tmp/home/.local/bin/uv" ] || fail "uv was not installed to local bin"
     assert_contains "$tmp/install.log" "curl -LsSf -o"
@@ -129,7 +129,7 @@ EOF
     chmod +x "$tmp/bin/curl"
 
     UV_DEPLOY_TEST_LOG="$tmp/deploy.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" > "$tmp/out"
+        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
 
     assert_not_contains "$tmp/out" "uv already installed: $tmp/bin/uv"
     assert_contains "$tmp/deploy.log" "broken-path-uv --version"
@@ -168,7 +168,7 @@ EOF
 
     local status=0
     UV_DEPLOY_TEST_LOG="$tmp/deploy.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" > "$tmp/out" 2>&1 || status=$?
+        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out" 2>&1 || status=$?
 
     [ "$status" -ne 0 ] || fail "deploy succeeded with an installed uv that fails --version"
     assert_contains "$tmp/deploy.log" "broken-installed-uv --version"
