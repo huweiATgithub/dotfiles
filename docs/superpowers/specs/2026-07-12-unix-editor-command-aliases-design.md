@@ -24,12 +24,12 @@ Zsh selects the highest-priority external editor available on `PATH`. Existing a
 
 | Highest available editor | Aliases defined |
 | --- | --- |
-| `nvim` | `vim=nvim`, `vi=nvim`, `v=nvim` |
-| `vim` | `vi=vim`, `v=vim` |
-| `vi` | `v=vi` |
+| `nvim` | `vim=\nvim`, `vi=\nvim`, `v=\nvim` |
+| `vim` | `vi=\vim`, `v=\vim` |
+| `vi` | `v=\vi` |
 | none | none |
 
-Only lower-priority editor names are replaced. The selected editor's own name remains an executable command, and `v` always names the selected editor.
+Only lower-priority editor names are replaced, and `v` always names the selected editor. The leading backslash suppresses alias expansion on the selected command word, so these mappings dispatch the external executable even when the user already has an alias on `nvim`, `vim`, or `vi`. The selected editor's own alias, if any, remains untouched for direct use.
 
 ## Vim Deployment
 
@@ -42,9 +42,10 @@ Only lower-priority editor names are replaced. The selected editor's own name re
 After `ensure_nvim` proves a sufficiently new Neovim executable, the existing `dotfiles nvim editor` block also writes these unconditional aliases:
 
 ```sh
-alias vim='nvim'
-alias vi='nvim'
-alias v='nvim'
+# Escape nvim so an existing alias cannot redirect these mappings.
+alias vim='\nvim'
+alias vi='\nvim'
+alias v='\nvim'
 ```
 
 No additional availability selection is needed in this block because Vim deployment has already established Neovim. If Neovim is later removed manually without redeployment, these aliases can point to a missing command; that is the accepted consequence of the unconditional deployment policy.
@@ -53,7 +54,7 @@ The existing marker validation, backup, temporary-file commit, end-of-file place
 
 ## Zsh Deployment
 
-`zsh/dotfiles.zsh` performs ordered executable lookup when it is sourced. It must use Zsh executable-command state rather than `command -v` results that could be satisfied by an existing alias.
+`zsh/dotfiles.zsh` performs ordered executable lookup when it is sourced. It must use Zsh executable-command state rather than `command -v` results that could be satisfied by an existing alias, and it must use escaped command words in the resulting aliases so a selected-name alias cannot redirect dispatch. An adjacent comment explains the escape.
 
 It defines exactly the aliases in the policy table. This allows standalone Zsh deployment to select `vim` or `vi` when Neovim has not been deployed, while producing the same Neovim mappings as Vim deployment when `nvim` exists.
 
@@ -76,7 +77,7 @@ When only Zsh is deployed, its runtime lookup provides the `nvim > vim > vi` fal
 
 Follow red-green TDD by extending tests before production configuration:
 
-- Zsh tests cover all four availability rows and prove pre-existing aliases do not satisfy executable selection.
+- Zsh tests cover all four availability rows and prove pre-existing aliases neither satisfy executable selection nor redirect dispatch through the selected command name.
 - Zsh tests verify the resulting aliases dispatch to the selected executable.
 - Vim deployment tests verify both Bash and Zsh managed blocks dispatch `vim`, `vi`, and `v` to Neovim.
 - Existing Vim managed-block tests continue to cover idempotence, marker rejection, backup behavior, atomic failure, and `$SHELL` rejection.

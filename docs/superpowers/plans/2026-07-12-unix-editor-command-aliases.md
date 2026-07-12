@@ -12,9 +12,10 @@
 
 - Unix only: do not modify `vim/deploy.ps1`, PowerShell tests, or Windows documentation behavior.
 - Vim deployment targets only Bash and Zsh through the existing `$SHELL` parser.
-- Vim's managed block aliases `vim`, `vi`, and `v` unconditionally to `nvim` after `ensure_nvim` succeeds.
+- Vim's managed block aliases `vim`, `vi`, and `v` unconditionally to the escaped `\nvim` command after `ensure_nvim` succeeds.
 - Zsh selects actual external executables in exact priority order `nvim`, `vim`, `vi`; pre-existing aliases do not prove availability.
-- Zsh aliases only lower-priority editor names and maps `v` to the selected editor.
+- Zsh aliases only lower-priority editor names and maps `v` to an escaped selected command, so a pre-existing alias on the selected name cannot redirect dispatch.
+- Keep a concise adjacent comment in both the Zsh policy and Vim-emitted block explaining why the command word is escaped.
 - Preserve the existing `EDITOR` selection logic exactly.
 - Preserve all content and safety behavior outside the existing Vim-managed markers.
 - Follow red-green TDD: observe each focused test fail for the missing alias behavior before changing production configuration.
@@ -101,7 +102,7 @@ test_editor_aliases_prefer_nvim() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=nvim\nvi=nvim\nv=nvim' "$aliases"
+    assert_equals $'vim=\\nvim\nvi=\\nvim\nv=\\nvim' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vim --from-vim; vi --from-vi; v --from-v'
@@ -118,7 +119,7 @@ test_editor_aliases_fall_back_to_vim() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=\nvi=vim\nv=vim' "$aliases"
+    assert_equals $'vim=\nvi=\\vim\nv=\\vim' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vim --from-vim; vi --from-vi; v --from-v'
@@ -134,7 +135,7 @@ test_editor_aliases_fall_back_to_vi() {
 
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config "$tmp/home" "$tmp/bin")
-    assert_equals $'vim=\nvi=\nv=vi' "$aliases"
+    assert_equals $'vim=\nvi=\nv=\\vi' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'vi --from-vi; v --from-v'
@@ -163,7 +164,7 @@ test_editor_alias_selection_ignores_preexisting_aliases() {
     local aliases
     aliases=$(editor_aliases_after_sourcing_zsh_config \
         "$tmp/home" "$tmp/bin" 'alias vim=decoy')
-    assert_equals $'vim=decoy\nvi=\nv=vi' "$aliases"
+    assert_equals $'vim=decoy\nvi=\nv=\\vi' "$aliases"
 
     run_editor_alias_commands "$tmp/home" "$tmp/bin" "$tmp/editor.log" \
         'v --from-v' 'alias vim=decoy'
@@ -189,14 +190,15 @@ Immediately after the existing `EDITOR` block in `zsh/dotfiles.zsh`, add:
 
 ```zsh
 if (( $+commands[nvim] )); then
-    alias vim='nvim'
-    alias vi='nvim'
-    alias v='nvim'
+    # Escape the selected command so an existing alias cannot redirect these mappings.
+    alias vim='\nvim'
+    alias vi='\nvim'
+    alias v='\nvim'
 elif (( $+commands[vim] )); then
-    alias vi='vim'
-    alias v='vim'
+    alias vi='\vim'
+    alias v='\vim'
 elif (( $+commands[vi] )); then
-    alias v='vi'
+    alias v='\vi'
 fi
 ```
 
@@ -221,6 +223,59 @@ git diff --cached --check
 git commit -m "feat: add ordered Zsh editor aliases"
 ```
 
+- [ ] **Step 7: Apply the selected-command-alias review resolution**
+
+Starting from commit `e498a88`, add this focused behavior test and invoke it before the final success message:
+
+```bash
+test_editor_aliases_bypass_preexisting_selected_aliases() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local aliases
+    local case_dir
+    local commands
+    local expected_aliases
+    local expected_log
+    local selected
+    for selected in nvim vim vi; do
+        case_dir="$tmp/$selected"
+        write_logging_editor "$case_dir/bin/$selected"
+        write_logging_editor "$case_dir/bin/decoy"
+
+        case "$selected" in
+            nvim)
+                expected_aliases=$'vim=\\nvim\nvi=\\nvim\nv=\\nvim'
+                commands='vim --from-vim; vi --from-vi; v --from-v'
+                expected_log=$'nvim --from-vim\nnvim --from-vi\nnvim --from-v'
+                ;;
+            vim)
+                expected_aliases=$'vim=decoy\nvi=\\vim\nv=\\vim'
+                commands='vi --from-vi; v --from-v'
+                expected_log=$'vim --from-vi\nvim --from-v'
+                ;;
+            vi)
+                expected_aliases=$'vim=\nvi=decoy\nv=\\vi'
+                commands='v --from-v'
+                expected_log='vi --from-v'
+                ;;
+        esac
+
+        aliases=$(editor_aliases_after_sourcing_zsh_config \
+            "$case_dir/home" "$case_dir/bin" "alias $selected=decoy")
+        assert_equals "$expected_aliases" "$aliases"
+
+        run_editor_alias_commands \
+            "$case_dir/home" "$case_dir/bin" "$case_dir/editor.log" \
+            "$commands" "alias $selected=decoy"
+        assert_equals "$expected_log" "$(cat "$case_dir/editor.log")"
+    done
+}
+```
+
+Run `bash tests/zsh_editor_test.sh` before changing `zsh/dotfiles.zsh` and record the expected RED mismatch between `vim=nvim` and `vim=\nvim`. Then implement the escaped alias values and adjacent comment shown in Step 4, run the complete Zsh suite and syntax check, and create a new Task 1 fix commit. Append exact RED/GREEN evidence to the Task 1 report.
+
 ### Task 2: Vim-Managed Neovim Aliases
 
 **Files:**
@@ -236,10 +291,13 @@ git commit -m "feat: add ordered Zsh editor aliases"
 In `test_linux_deploy_manages_bash_editor_block_idempotently`, immediately after the existing marker assertions add:
 
 ```bash
-    assert_contains "$bashrc" "alias vim='nvim'"
-    assert_contains "$bashrc" "alias vi='nvim'"
-    assert_contains "$bashrc" "alias v='nvim'"
+    assert_contains "$bashrc" '# Escape nvim so an existing alias cannot redirect these mappings.'
+    assert_contains "$bashrc" "alias vim='\\nvim'"
+    assert_contains "$bashrc" "alias vi='\\nvim'"
+    assert_contains "$bashrc" "alias v='\\nvim'"
 ```
+
+Before the first deployment in this test, make the existing Bash content include `alias nvim='false'`. This proves the emitted escaped targets bypass a selected-name alias while preserving that unmanaged line.
 
 After the existing `EDITOR=nvim` assertion, add real command dispatch checks:
 
@@ -267,6 +325,8 @@ In `test_linux_deploy_manages_zsh_editor_block_idempotently`, add the same three
     assert_contains "$log" 'managed-nvim --from-v'
 ```
 
+Before the first deployment in this test, make the existing Zsh content include `alias nvim='false'` for the same dispatch proof.
+
 The `eval` is required because Zsh parses the `-c` body before sourcing aliases.
 
 - [ ] **Step 3: Run the Vim suite and confirm RED**
@@ -277,16 +337,17 @@ Run:
 bash tests/vim_deploy_test.sh
 ```
 
-Expected: nonzero exit in the Bash managed-block test because the generated RC file lacks `alias vim='nvim'`.
+Expected: nonzero exit in the Bash managed-block test because the generated RC file lacks `alias vim='\nvim'`.
 
 - [ ] **Step 4: Emit aliases from the existing managed block**
 
 In `editor_block` in `vim/deploy.sh`, add these arguments between the existing `fi` line and the end anchor:
 
 ```bash
-        "alias vim='nvim'" \
-        "alias vi='nvim'" \
-        "alias v='nvim'" \
+        '# Escape nvim so an existing alias cannot redirect these mappings.' \
+        "alias vim='\\nvim'" \
+        "alias vi='\\nvim'" \
+        "alias v='\\nvim'" \
 ```
 
 The complete emitted body remains compatible with both Bash and Zsh. Do not add another marker pair or availability check.
@@ -325,7 +386,7 @@ git commit -m "feat: persist Neovim command aliases"
 In the paragraph beginning `After proving Neovim`, retain the existing editor text and add this sentence before the new-shell instruction:
 
 ```text
-The same block unconditionally aliases `vim`, `vi`, and `v` to `nvim` because deployment has already proven Neovim.
+The same block unconditionally aliases `vim`, `vi`, and `v` to the escaped `nvim` command because deployment has already proven Neovim; the escape prevents an existing `nvim` alias from redirecting these mappings.
 ```
 
 - [ ] **Step 2: Update the Zsh configuration and deployment descriptions**
