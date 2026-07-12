@@ -512,17 +512,28 @@ test_linux_deploy_manages_bash_editor_block_idempotently() {
     local node_prefix="$tmp/node-prefix"
     local bashrc="$home/.bashrc"
     mkdir -p "$home" "$node_prefix/bin"
-    printf '# existing bash content\n' > "$bashrc"
+    printf '%s\n' '# existing bash content' "alias nvim='false'" > "$bashrc"
     make_stub_bin "$fakebin" "$home" "0.10.0"
 
     run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" "" "" no /bin/bash
 
     assert_contains "$bashrc" '# >>> dotfiles nvim editor >>>'
     assert_contains "$bashrc" '# <<< dotfiles nvim editor <<<'
+    assert_contains "$bashrc" '# Escape nvim so an existing alias cannot redirect these mappings.'
+    assert_contains "$bashrc" "alias vim='\\nvim'"
+    assert_contains "$bashrc" "alias vi='\\nvim'"
+    assert_contains "$bashrc" "alias v='\\nvim'"
     local editor
     editor=$(EDITOR=emacs HOME="$home" PATH="$home/.local/bin:/usr/bin:/bin" \
         bash --noprofile --rcfile "$bashrc" -ic 'printf %s "$EDITOR"')
     [ "$editor" = nvim ] || fail "Bash editor block did not force nvim: $editor"
+    DOTFILES_TEST_LOG="$log" HOME="$home" \
+        PATH="$home/.local/bin:$fakebin:/usr/bin:/bin" \
+        bash --noprofile --rcfile "$bashrc" -ic \
+        'vim --from-vim; vi --from-vi; v --from-v' >/dev/null 2>&1
+    assert_contains "$log" 'managed-nvim --from-vim'
+    assert_contains "$log" 'managed-nvim --from-vi'
+    assert_contains "$log" 'managed-nvim --from-v'
 
     run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" "" "" no /bin/bash
 
@@ -542,17 +553,28 @@ test_linux_deploy_manages_zsh_editor_block_idempotently() {
     local node_prefix="$tmp/node-prefix"
     local zshrc="$home/.zshrc"
     mkdir -p "$home" "$node_prefix/bin"
-    printf '# existing zsh content\n' > "$zshrc"
+    printf '%s\n' '# existing zsh content' "alias nvim='false'" > "$zshrc"
     make_stub_bin "$fakebin" "$home" "0.10.0"
 
     run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" "" "" no /bin/zsh
 
     assert_contains "$zshrc" '# >>> dotfiles nvim editor >>>'
     assert_contains "$zshrc" '# <<< dotfiles nvim editor <<<'
+    assert_contains "$zshrc" '# Escape nvim so an existing alias cannot redirect these mappings.'
+    assert_contains "$zshrc" "alias vim='\\nvim'"
+    assert_contains "$zshrc" "alias vi='\\nvim'"
+    assert_contains "$zshrc" "alias v='\\nvim'"
     local editor
     editor=$(EDITOR=emacs HOME="$home" PATH="$home/.local/bin:/usr/bin:/bin" \
         zsh -f -c 'source "$1"; printf %s "$EDITOR"' zsh "$zshrc")
     [ "$editor" = nvim ] || fail "Zsh editor block did not force nvim: $editor"
+    DOTFILES_TEST_LOG="$log" HOME="$home" \
+        PATH="$home/.local/bin:$fakebin:/usr/bin:/bin" \
+        zsh -f -c 'source "$1"; eval "$2"' zsh "$zshrc" \
+        'vim --from-vim; vi --from-vi; v --from-v'
+    assert_contains "$log" 'managed-nvim --from-vim'
+    assert_contains "$log" 'managed-nvim --from-vi'
+    assert_contains "$log" 'managed-nvim --from-v'
 
     run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" "" "" no /bin/zsh
 

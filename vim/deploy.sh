@@ -243,6 +243,10 @@ editor_block() {
         'elif [ -z "${EDITOR:-}" ]; then' \
         '    export EDITOR=vim' \
         'fi' \
+        '# Escape nvim so an existing alias cannot redirect these mappings.' \
+        "alias vim='\\nvim'" \
+        "alias vi='\\nvim'" \
+        "alias v='\\nvim'" \
         "$EDITOR_ANCHOR_END"
 }
 
