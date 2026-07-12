@@ -47,7 +47,7 @@ assert_invalid_target_unchanged() {
     cp "$home/.bashrc" "$saved"
 
     if HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh" > "$output" 2>&1; then
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child > "$output" 2>&1; then
         fail "$case_name markers were accepted"
     fi
 
@@ -73,7 +73,7 @@ test_deploy_is_atomic_and_idempotent() {
     printf '# existing zsh content\n' > "$home/.zshenv"
 
     HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh"
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
 
     assert_file "$home/.config/dotfiles/core/env.sh"
     assert_equals "1" "$(grep -cF '# >>> dotfiles core >>>' "$home/.bashrc")"
@@ -87,7 +87,7 @@ test_deploy_is_atomic_and_idempotent() {
     cp "$home/.zshenv" "$zshenv_after_first"
 
     HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh"
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
 
     cmp -s "$bashrc_after_first" "$home/.bashrc" || fail ".bashrc changed on second deploy"
     cmp -s "$zshenv_after_first" "$home/.zshenv" || fail ".zshenv changed on second deploy"
@@ -106,12 +106,12 @@ test_redeploy_preserves_unterminated_rc_files() {
     printf '%s' '# unterminated zsh content' > "$home/.zshenv"
 
     HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh"
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
     cp "$home/.bashrc" "$bashrc_after_first"
     cp "$home/.zshenv" "$zshenv_after_first"
 
     HOME="$home" XDG_CONFIG_HOME="$home/.config" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh"
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
 
     if ! cmp -s "$bashrc_after_first" "$home/.bashrc"; then
         changed=.bashrc
@@ -129,7 +129,7 @@ test_deploy_quotes_target_env_for_posix_shell() {
 
     mkdir -p "$home"
     HOME="$home" XDG_CONFIG_HOME="$config_home" ZDOTDIR="$home" \
-        "$ROOT_DIR/core/deploy.sh"
+        "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
 
     sh -n "$home/.bashrc"
     path=$(HOME="$home" PATH=/usr/bin:/bin /bin/sh -c '. "$1"; printf %s "$PATH"' sh "$home/.bashrc")

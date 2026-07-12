@@ -116,7 +116,7 @@ if ($env:UV_TEST_DEFINE_FUNCTION -eq "1") {
 
 $status = 0
 try {
-    . $DeployPath
+    . $DeployPath -DotfilesSetupChild
 }
 catch {
     [Console]::Error.WriteLine($_.Exception.Message)

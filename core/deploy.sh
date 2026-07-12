@@ -2,6 +2,12 @@
 set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    printf 'Error: direct invocation of core/deploy.sh is unsupported. Run: %s/setup.sh core\n' "$REPO_ROOT" >&2
+    exit 2
+fi
+shift
 SOURCE_ENV="$SCRIPT_DIR/env.sh"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 TARGET_ENV="$CONFIG_HOME/dotfiles/core/env.sh"

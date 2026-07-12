@@ -1,14 +1,14 @@
 # Dotfiles
 
-A collection of personal dotfiles with per-config deploy scripts. Each subdirectory holds one config (uv, vim, tmux, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (uv, vim, tmux, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
 
 ## Deployment
 
-The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) are the canonical deployment entrypoints. They discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
+The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) are the only supported public deployment entrypoints. They discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
 
-Every canonical run deploys its ordered core configs, `core` and then `uv`, before any selected configs. After `core` succeeds, setup activates the same core environment policy in the current deployment process so uv and every later deployer can resolve executables from the user-local binary directory. Core deploy scripts must exit quickly when their state is already current.
+Every run deploys its ordered core configs, `core` and then `uv`, before any selected configs. After `core` succeeds, setup activates the same core environment policy in the current deployment process so uv and every later deployer can resolve executables from the user-local binary directory. Core deploy scripts must exit quickly when their state is already current.
 
-Direct component deploy scripts remain technically callable. Making the top-level setup entrypoints the only supported public interface is deferred to [issue #3](https://github.com/huweiATgithub/dotfiles/issues/3).
+Component deploy scripts are internal implementation files. Direct invocation is rejected before tool probes, installation, network access, or configuration mutation, with an error naming the corresponding top-level setup command.
 
 ```sh
 ./setup.sh              # deploy every config
@@ -26,7 +26,7 @@ The [core](core) directory owns the shared user-local executable path: `$HOME/.l
 
 On Linux/macOS, [core/deploy.sh](core/deploy.sh) deploys the sourceable PATH policy under `${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/core/` and maintains narrowly marked `dotfiles core` blocks in `$HOME/.bashrc` and `${ZDOTDIR:-$HOME}/.zshenv`. Content outside those markers remains user/tool-owned. On Windows, [core/deploy.ps1](core/deploy.ps1) adds the same directory to the user-scoped `Path` without editing PowerShell profiles.
 
-Canonical setup activates this policy immediately for its own deployment process. Persistent PATH and editor changes do not alter an already-running interactive shell: start a new shell or reload its startup file after deployment. Existing Windows processes must likewise be restarted to read updated user environment values.
+Top-level setup activates this policy immediately for its own deployment process. Persistent PATH and editor changes do not alter an already-running interactive shell: start a new shell or reload its startup file after deployment. Existing Windows processes must likewise be restarted to read updated user environment values.
 
 ## Uv
 
@@ -74,11 +74,11 @@ Vim/Neovim installation and provider environment/host creation are guarded. Pyth
 
 #### Windows [vim/deploy.ps1](vim/deploy.ps1)
 
-The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves uv from `PATH`, `$HOME\.local\bin`, or the sibling uv deployer, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
+The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves and proves uv from `PATH` or `$HOME\.local\bin`, after top-level setup has deployed the core uv component, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
 
 Deployment resolves and proves Node and its matching npm, derives the Node-provider JavaScript entrypoint from npm's global root, and installs the global `neovim` package only when that entrypoint is missing. It prepends the proven Node directory to the editor process `PATH` and writes `g:python3_host_prog`, `g:coc_node_path`, and `g:node_host_prog` to `$HOME\.vim\dotfiles-providers.vim`, with `g:node_host_prog` naming the JavaScript entrypoint.
 
-Only when deployment finds a matching `python3*.dll` under Python's resolved `sys.base_prefix` does it add `pythonthreedll` and `pythonthreehome` settings for classic Vim. The script installs `vim-plug`, copies the Vim, IdeaVim, and Neovim configuration files into their Windows locations, and runs plugin installation. Guarded installations and environment creation reuse existing state; checked native-command failures and unresolved required commands stop deployment. Program installation may require elevation; [deploy_install_vim_nvim.ps1](vim/deploy_install_vim_nvim.ps1) remains available for manual elevated installs.
+Only when deployment finds a matching `python3*.dll` under Python's resolved `sys.base_prefix` does it add `pythonthreedll` and `pythonthreehome` settings for classic Vim. The script installs `vim-plug`, copies the Vim, IdeaVim, and Neovim configuration files into their Windows locations, and runs plugin installation. Guarded installations and environment creation reuse existing state; checked native-command failures and unresolved required commands stop deployment. Program installation may require elevation; [deploy_install_vim_nvim.ps1](vim/deploy_install_vim_nvim.ps1) remains an internal prerequisite installer helper, not a full deployment entrypoint.
 
 ### Modernization Candidates
 
@@ -153,4 +153,4 @@ The Windows deploy script deploys `AGENTS.md` to `$HOME\.codex\AGENTS.md` and wr
 
 ## Plugin Installation
 
-`vim/deploy.sh` expects network access for Neovim, `vim-plug`, plugin downloads, Python packages, and the Neovim Node provider. It also expects Node and npm to be available, normally from nvm. If `coc.nvim` reports missing build artifacts after deployment, rerun `./setup.sh vim`; if it still fails, inspect `$HOME/.vim/plugged/coc.nvim` and run `npm install` there.
+The Vim deployment component expects network access for Neovim, `vim-plug`, plugin downloads, Python packages, and the Neovim Node provider. It also expects Node and npm to be available, normally from nvm. If `coc.nvim` reports missing build artifacts after deployment, rerun `./setup.sh vim`; if it still fails, inspect `$HOME/.vim/plugged/coc.nvim` and run `npm install` there.

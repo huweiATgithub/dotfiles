@@ -63,7 +63,7 @@ done
 
 for name in "${targets[@]}"; do
     echo "Deploying $name"
-    "$SCRIPT_DIR/$name/deploy.sh"
+    "$SCRIPT_DIR/$name/deploy.sh" --dotfiles-setup-child
     if [ "$name" = core ]; then
         # shellcheck source=core/env.sh
         . "$SCRIPT_DIR/core/env.sh"

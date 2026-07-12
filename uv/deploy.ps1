@@ -1,4 +1,12 @@
+param([switch]$DotfilesSetupChild)
+
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$setupScript = Join-Path $repoRoot "setup.ps1"
+if (-not $DotfilesSetupChild) {
+    [Console]::Error.WriteLine("Error: direct invocation of uv\deploy.ps1 is unsupported. Run: & `"$setupScript`" uv")
+    exit 2
+}
 
 $localBin = Join-Path $HOME ".local\bin"
 $localUv = Join-Path $localBin "uv.exe"
