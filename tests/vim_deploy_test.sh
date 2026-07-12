@@ -498,7 +498,7 @@ run_deploy_with_stubs() {
     XDG_DATA_HOME=$home/.local/share \
     XDG_CONFIG_HOME=$home/.config \
     PATH=$deploy_path \
-    "$ROOT_DIR/vim/deploy.sh"
+    "$ROOT_DIR/vim/deploy.sh" --dotfiles-setup-child
 }
 
 test_linux_deploy_manages_bash_editor_block_idempotently() {

@@ -2,6 +2,12 @@
 set -euo pipefail
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd -P )
+REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    printf 'Error: direct invocation of zsh/deploy.sh is unsupported. Run: %s/setup.sh zsh\n' "$REPO_ROOT" >&2
+    exit 2
+fi
+shift
 SOURCE_ZSH_CONFIG="$SCRIPT_DIR/dotfiles.zsh"
 SOURCE_PLUGINS="$SCRIPT_DIR/.zsh_plugins.txt"
 SOURCE_STARSHIP_CONFIG="$SCRIPT_DIR/starship.toml"

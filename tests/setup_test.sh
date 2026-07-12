@@ -27,6 +27,10 @@ make_setup_fixture() {
     for name in core uv vim agents; do
         cat > "$fixture/$name/deploy.sh" <<EOF
 #!/usr/bin/env bash
+if [ "\$#" -ne 1 ] || [ "\$1" != "--dotfiles-setup-child" ]; then
+    exit 97
+fi
+shift
 printf '%s\n' '$name' >> "\$DEPLOY_LOG"
 EOF
         chmod +x "$fixture/$name/deploy.sh"
@@ -63,15 +67,7 @@ test_setup_runs_core_first_for_full_deploy() {
     make_setup_fixture "$tmp"
     DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" >/dev/null
 
-    local first
-    first=$(sed -n '1p' "$tmp/deploy.log")
-    assert_equals "core" "$first"
-
-    local core_count uv_count
-    core_count=$(grep -cx 'core' "$tmp/deploy.log")
-    uv_count=$(grep -cx 'uv' "$tmp/deploy.log")
-    assert_equals "1" "$core_count"
-    assert_equals "1" "$uv_count"
+    assert_equals $'core\nuv\nagents\nvim' "$(cat "$tmp/deploy.log")"
 }
 
 test_setup_activates_core_environment_for_selected_deployer() {
@@ -83,12 +79,20 @@ test_setup_activates_core_environment_for_selected_deployer() {
     make_setup_fixture "$tmp"
     cat > "$tmp/uv/deploy.sh" <<'EOF'
 #!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    exit 97
+fi
+shift
 printf '%s\n' uv >> "$DEPLOY_LOG"
 printf '%s\n' "$PATH" > "$UV_PATH_LOG"
 EOF
     chmod +x "$tmp/uv/deploy.sh"
     cat > "$tmp/agents/deploy.sh" <<'EOF'
 #!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    exit 97
+fi
+shift
 printf '%s\n' agents >> "$DEPLOY_LOG"
 printf '%s\n' "$PATH" > "$PATH_LOG"
 EOF
@@ -111,6 +115,10 @@ test_setup_stops_when_core_deploy_fails() {
     make_setup_fixture "$tmp"
     cat > "$tmp/core/deploy.sh" <<'EOF'
 #!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    exit 97
+fi
+shift
 printf '%s\n' core >> "$DEPLOY_LOG"
 exit 31
 EOF
@@ -135,6 +143,64 @@ test_setup_rejects_unknown_targets() {
         fail "unknown target succeeded"
     fi
     grep -Fq "unknown config 'missing'" "$tmp/setup.out" || fail "missing unknown-target error"
+    [ ! -s "$tmp/deploy.log" ] || fail "deployment started for an unknown target"
+}
+
+test_setup_runs_repeated_selected_targets_once() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim agents vim >/dev/null
+
+    assert_equals $'core\nuv\nvim\nagents' "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_stops_when_uv_deploy_fails() {
+    local tmp status
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    cat > "$tmp/uv/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then exit 97; fi
+printf '%s\n' uv >> "$DEPLOY_LOG"
+exit 32
+EOF
+    chmod +x "$tmp/uv/deploy.sh"
+
+    set +e
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim >/dev/null 2>&1
+    status=$?
+    set -e
+
+    assert_equals "32" "$status"
+    assert_equals $'core\nuv' "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_stops_when_selected_deploy_fails() {
+    local tmp status
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    cat > "$tmp/vim/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then exit 97; fi
+printf '%s\n' vim >> "$DEPLOY_LOG"
+exit 33
+EOF
+    chmod +x "$tmp/vim/deploy.sh"
+
+    set +e
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" vim agents >/dev/null 2>&1
+    status=$?
+    set -e
+
+    assert_equals "33" "$status"
+    assert_equals $'core\nuv\nvim' "$(cat "$tmp/deploy.log")"
 }
 
 test_setup_prepends_core_target_for_selected_deploy
@@ -143,5 +209,8 @@ test_setup_runs_core_first_for_full_deploy
 test_setup_activates_core_environment_for_selected_deployer
 test_setup_stops_when_core_deploy_fails
 test_setup_rejects_unknown_targets
+test_setup_runs_repeated_selected_targets_once
+test_setup_stops_when_uv_deploy_fails
+test_setup_stops_when_selected_deploy_fails
 
 printf 'setup tests passed\n'

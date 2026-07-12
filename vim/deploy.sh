@@ -3,6 +3,11 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 REPO_ROOT=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
+    printf 'Error: direct invocation of vim/deploy.sh is unsupported. Run: %s/setup.sh vim\n' "$REPO_ROOT" >&2
+    exit 2
+fi
+shift
 # shellcheck source=../core/env.sh
 . "$SCRIPT_DIR/../core/env.sh"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
