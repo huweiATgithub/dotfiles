@@ -112,11 +112,26 @@ EOF
 #!/usr/bin/env bash
 args="$*"
 out=
+etag_save=
+etag_compare=
+write_out=
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        -o|-Lo|-fLo|-fLso)
+        -o|-Lo|-fLo|-fLso|--output)
             shift
             out=$1
+            ;;
+        --etag-save)
+            shift
+            etag_save=$1
+            ;;
+        --etag-compare)
+            shift
+            etag_compare=$1
+            ;;
+        --write-out)
+            shift
+            write_out=$1
             ;;
     esac
     shift || true
@@ -142,7 +157,20 @@ UV
 chmod +x "$UV_INSTALL_DIR/uv"
 INSTALL
 else
-    printf 'archive\n' > "$out"
+    if [[ "$args" == *"raw.githubusercontent.com/junegunn/vim-plug"* ]]; then
+        if [ -n "$etag_compare" ] && [ "${DOTFILES_TEST_VIM_PLUG_UNCHANGED:-no}" = yes ]; then
+            status=304
+        else
+            status=200
+            printf '%s\n' "${DOTFILES_TEST_VIM_PLUG_CONTENT:-fixture plugin}" > "$out"
+            if [ -n "$etag_save" ]; then
+                printf '%s\n' "${DOTFILES_TEST_VIM_PLUG_ETAG:-\"fixture-etag\"}" > "$etag_save"
+            fi
+        fi
+        [ -z "$write_out" ] || printf '%s' "$status"
+    else
+        printf 'archive\n' > "$out"
+    fi
 fi
 printf 'curl %s\n' "$args" >> "$DOTFILES_TEST_LOG"
 EOF
@@ -799,6 +827,45 @@ test_linux_deploy_keeps_current_nvim() {
     if grep -Fq 'nvim-linux-x86_64.tar.gz' "$log"; then
         fail "deploy downloaded Neovim despite a current nvim on PATH"
     fi
+}
+
+test_linux_vim_plug_download_is_etag_conditional() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local home="$tmp/home"
+    local fakebin="$tmp/bin"
+    local log="$tmp/deploy.log"
+    local node_prefix="$tmp/node-prefix"
+    local plugin="$home/.vim/autoload/plug.vim"
+    local etag="$plugin.etag"
+    mkdir -p "$home" "$node_prefix/bin"
+    make_stub_bin "$fakebin" "$home" "0.12.4"
+
+    DOTFILES_TEST_VIM_PLUG_CONTENT=first \
+        DOTFILES_TEST_VIM_PLUG_ETAG='"etag-1"' \
+        run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
+
+    assert_contains "$plugin" first
+    assert_contains "$etag" '"etag-1"'
+    assert_contains "$log" "--etag-save"
+
+    DOTFILES_TEST_VIM_PLUG_UNCHANGED=yes \
+        DOTFILES_TEST_VIM_PLUG_CONTENT=unexpected \
+        DOTFILES_TEST_VIM_PLUG_ETAG='"etag-2"' \
+        run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
+
+    assert_contains "$plugin" first
+    assert_contains "$etag" '"etag-1"'
+    assert_contains "$log" "--etag-compare $etag"
+
+    DOTFILES_TEST_VIM_PLUG_CONTENT=second \
+        DOTFILES_TEST_VIM_PLUG_ETAG='"etag-2"' \
+        run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
+
+    assert_contains "$plugin" second
+    assert_contains "$etag" '"etag-2"'
 }
 
 test_linux_deploy_keeps_existing_python_provider_env() {
@@ -1599,6 +1666,7 @@ test_readme_documents_linux_node_provider_resolution() {
     assert_text_contains "$linux_section" 'writes the proven Node path as `g:coc_node_path`'
     assert_text_contains "$linux_section" 'prepends the proven Node directory to the editor process `PATH`'
     assert_text_contains "$linux_section" 'points `g:node_host_prog` to the npm package'
+    assert_text_contains "$linux_section" 'revalidates `vim-plug` with its saved HTTP ETag and downloads it only when upstream changes'
     assert_text_contains "$linux_section" 'Python requirements are installed on every run, and plugin installation runs each time.'
 }
 
@@ -1672,6 +1740,7 @@ test_linux_deploy_rejects_symlinked_editor_rc
 test_linux_deploy_bootstraps_nvim_and_providers
 test_linux_deploy_uses_managed_nvim_after_node_path_prepend
 test_linux_deploy_keeps_current_nvim
+test_linux_vim_plug_download_is_etag_conditional
 test_linux_deploy_keeps_existing_python_provider_env
 test_linux_deploy_uses_proven_uv_after_bare_path_changes
 test_linux_deploy_rejects_missing_uv_without_deploying_it

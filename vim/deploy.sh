@@ -431,10 +431,46 @@ deploy_configs() {
     cp "$SCRIPT_DIR/init.vim" "$CONFIG_HOME/nvim/"
 }
 
-install_vim_plug() {
-    curl -fL --create-dirs -o "$HOME/.vim/autoload/plug.vim" \
-        https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-}
+install_vim_plug() (
+    local target="$HOME/.vim/autoload/plug.vim"
+    local etag="$target.etag"
+    local target_tmp
+    local etag_tmp
+    local http_status
+    local curl_args=(-fL --create-dirs)
+
+    mkdir -p "$(dirname -- "$target")"
+    target_tmp=$(mktemp "$target.tmp.XXXXXX")
+    etag_tmp=$(mktemp "$etag.tmp.XXXXXX")
+    trap 'rm -f -- "$target_tmp" "$etag_tmp"' EXIT
+
+    if [ -f "$target" ] && [ -s "$etag" ]; then
+        curl_args+=(--etag-compare "$etag")
+    fi
+
+    http_status=$(curl "${curl_args[@]}" \
+        --etag-save "$etag_tmp" \
+        --output "$target_tmp" \
+        --write-out '%{http_code}' \
+        https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim)
+
+    case "$http_status" in
+        200)
+            if [ ! -s "$target_tmp" ] || [ ! -s "$etag_tmp" ]; then
+                printf 'Downloaded vim-plug or its ETag is empty\n' >&2
+                exit 1
+            fi
+            mv -f -- "$target_tmp" "$target"
+            mv -f -- "$etag_tmp" "$etag"
+            ;;
+        304)
+            ;;
+        *)
+            printf 'Unexpected HTTP status while checking vim-plug: %s\n' "$http_status" >&2
+            exit 1
+            ;;
+    esac
+)
 
 ensure_uv() {
     local path_uv
