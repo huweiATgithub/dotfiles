@@ -54,6 +54,12 @@ call s:assert_nonrecursive_insert_mapping("\<C-a>")
 call s:assert_nonrecursive_insert_mapping("\<C-e>")
 call s:assert_nonrecursive_insert_mapping("\<C-j>")
 
+for arrow in ['<Up>', '<Down>', '<Left>', '<Right>']
+    for mode in ['n', 'v', 'x', 's', 'o', 'i', 'c']
+        call assert_equal('', maparg(arrow, mode), arrow . ' remains disabled in ' . mode . ' mode')
+    endfor
+endfor
+
 call assert_equal('<Left>', maparg("\<C-h>", 'i'), 'Insert Ctrl+H changed')
 call assert_equal('<Up>', maparg("\<C-k>", 'i'), 'Insert Ctrl+K changed')
 call assert_equal('<Right>', maparg("\<C-l>", 'i'), 'Insert Ctrl+L changed')

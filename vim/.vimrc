@@ -41,12 +41,6 @@ nnoremap <leader><leader>src :source $MYVIMRC<CR>
 nnoremap <leader><leader>rrc :view $MYVIMRC<CR>
 nnoremap <leader><leader>erc :edit $MYVIMRC<CR>
 nnoremap <leader><leader>crc :edit ~/.vim/.vimrc_common<CR>
-" Discourage the usage of Arrows
-for key in ['<Up>', '<Down>', '<Left>', '<Right>']
-  exec 'noremap' key '<Nop>'
-  exec 'inoremap' key '<Nop>'
-  exec 'cnoremap' key '<Nop>'
-endfor
 " In insert or command mode, use Ctrl for editing and movement
 inoremap <C-a> <Home>
 inoremap <C-e> <End>
