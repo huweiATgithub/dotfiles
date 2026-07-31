@@ -1,12 +1,14 @@
 # Dotfiles
 
-A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (uv, vim, tmux, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (core, uv, zsh, vim, herdr, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
 
 ## Deployment
 
 The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) are the only supported public deployment entrypoints. They discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
 
-Every run deploys its ordered core configs, `core` and then `uv`, before any selected configs. After `core` succeeds, setup activates the same core environment policy in the current deployment process so uv and every later deployer can resolve executables from the user-local binary directory. Core deploy scripts must exit quickly when their state is already current.
+Every invocation deploys its ordered core configs, `core` and then `uv`, before any other configs. A full Unix invocation deploys `zsh` next, then the remaining discovered components in discovery order. A selective Unix invocation preserves the requested order after `core` and `uv`; for example, `./setup.sh herdr` deploys only `core`, `uv`, and `herdr`, not the full Zsh component.
+
+After `core` succeeds, setup activates the same core environment policy in the current deployment process so uv and every later deployer can resolve executables from the user-local binary directory. Core deploy scripts must exit quickly when their state is already current.
 
 Component deploy scripts are internal implementation files. Direct invocation is rejected before tool probes, installation, network access, or configuration mutation, with an error naming the corresponding top-level setup command.
 
@@ -23,6 +25,8 @@ Component deploy scripts are internal implementation files. Direct invocation is
 ## Core
 
 The [core](core) directory owns the shared user-local executable path: `$HOME/.local/bin` on Linux/macOS and `$HOME\.local\bin` on Windows.
+
+When no executable `jaq` is already available in that user-local bin or on `PATH`, Core installs checksum-verified `jaq` 3.1.0 there from its pinned GitHub Release URL. Unix and Windows use the same repository-pinned [SHA-256 manifest](core/jaq-v3.1.0.sha256); an existing executable is reused rather than replaced or version-pinned.
 
 On Linux/macOS, [core/deploy.sh](core/deploy.sh) deploys the sourceable PATH policy under `${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/core/` and maintains narrowly marked `dotfiles core` blocks in `$HOME/.bashrc` and `${ZDOTDIR:-$HOME}/.zshenv`. Content outside those markers remains user/tool-owned. On Windows, [core/deploy.ps1](core/deploy.ps1) adds the same directory to the user-scoped `Path` without editing PowerShell profiles.
 
@@ -92,19 +96,42 @@ The current plugin set stays Vim-compatible. If the Neovim config is split into 
 - `sirver/ultisnips` -> `LuaSnip` or native `vim.snippet`, after snippet compatibility is checked.
 - Duplicate commenting plugins (`nerdcommenter` and `vim-commentary`) -> keep one, or replace with a Lua commenting plugin during Neovim migration.
 
-## Tmux
+## Herdr
 
-The [tmux](tmux) directory configures tmux and deploys the config to the home directory.
+The [herdr](herdr) directory configures the Herdr terminal workspace manager.
 
 ### Configurations
 
-- [.tmux.conf](tmux/.tmux.conf): vi-style copy mode, mouse support, 30k scrollback, vim-like selection bindings, and mouse drag/copy bindings.
+- [config.toml](herdr/config.toml): disables onboarding, adds Alt-Left/Alt-Right to the previous/next-tab actions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
 
 ### Deployment
 
-#### Linux (Ubuntu) [tmux/deploy.sh](tmux/deploy.sh)
+#### Linux/macOS [herdr/deploy.sh](herdr/deploy.sh)
 
-The Linux deploy script installs tmux through apt if it is missing and copies `.tmux.conf` to `$HOME/.tmux.conf`.
+The Linux/macOS deploy script requires an existing Herdr installation and validates the tracked configuration before changing either managed target. It atomically deploys the config to `${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml` and maintains one `# >>> dotfiles herdr >>>` / `# <<< dotfiles herdr <<<` block in `${ZDOTDIR:-$HOME}/.zshrc`. Marker-free Zsh content is preserved and backed up once; an existing valid block is replaced in place, while malformed markers stop deployment before either target changes.
+
+The managed block defines the Zsh-only `hr` function. Its workspace label is the current directory's basename with each `.` changed to `_`. Existing labels are normalized the same way, so a duplicate warns and exits nonzero without creating, focusing, or attaching. Inside Herdr, `hr` lists workspaces and creates a focused workspace for the current directory without launching a nested UI. Outside Herdr, it inspects the default server: a compatible running server gets the new workspace and then opens Herdr, while a stopped server delegates startup and workspace selection to bare `herdr`. Status, listing, parsing, and creation failures stop the flow instead of attaching after a partial operation.
+
+### Migration from tmux
+
+The repository no longer deploys tmux. The removed settings map to Herdr as follows:
+
+| Removed tmux setting | Herdr disposition |
+| --- | --- |
+| `mode-keys vi` | Built-in vi copy mode. |
+| `mouse on` | Built-in mouse capture. |
+| `history-limit 30000` | `[advanced] scrollback_limit_bytes = 20000000`. |
+| Alt-Left/Right previous/next window | `[keys] previous_tab` and `next_tab`. |
+| Ctrl-Alt-Left/Right window swap | Migration checklist: tab reordering unsupported. |
+| `v`, `V`, `y`, and Enter copy-mode bindings | Built-in copy-mode keys. |
+| `Ctrl-v` rectangle toggle | Migration checklist: rectangular selection unsupported. |
+| `MouseDragEnd1Pane` stop selection | Approximated by `copy_on_select = false`, leaving drag selection visible. |
+| `MouseDown1Pane` clear selection | Built-in later-left-click clearing behavior. |
+| `MouseDown3Pane` copy selection | Migration checklist: direct right-click copy unsupported; plain right-click opens Herdr's pane menu. |
+
+- [ ] Complete the copy-selection workflow: retain useful drag selection, add an explicit/right-click copy action, and recover `Ctrl-v` rectangular selection when Herdr exposes suitable behavior.
+- [ ] Add familiar tmux bindings where matching Herdr actions exist: `prefix+,` for tab rename and Ctrl-Alt-Left/Right for tab reordering.
+- [ ] Support independent workspace views for multiple clients attached to one server instead of one mirrored UI; track [Herdr discussion #651](https://github.com/herdrdev/herdr/discussions/651).
 
 ## Zsh
 

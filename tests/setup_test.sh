@@ -167,6 +167,21 @@ test_setup_rejects_unknown_targets() {
     [ ! -s "$tmp/deploy.log" ] || fail "deployment started for an unknown target"
 }
 
+test_setup_rejects_removed_tmux_target() {
+    local tmp expected
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+    expected="Error: unknown config 'tmux'. Available: agents core herdr uv vim zsh"
+
+    make_setup_fixture "$tmp"
+    if DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" tmux >"$tmp/setup.out" 2>&1; then
+        fail "removed tmux target succeeded"
+    fi
+
+    assert_equals "$expected" "$(cat "$tmp/setup.out")"
+    [ ! -s "$tmp/deploy.log" ] || fail "deployment started for removed tmux target"
+}
+
 test_setup_runs_repeated_selected_targets_once() {
     local tmp
     tmp=$(mktemp -d)
@@ -254,6 +269,7 @@ test_setup_does_not_add_zsh_to_selected_deploy
 test_setup_activates_core_environment_for_selected_deployer
 test_setup_stops_when_core_deploy_fails
 test_setup_rejects_unknown_targets
+test_setup_rejects_removed_tmux_target
 test_setup_runs_repeated_selected_targets_once
 test_setup_stops_when_uv_deploy_fails
 test_setup_stops_when_selected_deploy_fails

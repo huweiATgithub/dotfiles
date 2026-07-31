@@ -488,6 +488,11 @@ test_hr_uses_invocation_time_working_directory() {
         "$(cat "$tmp/herdr.calls")"
 }
 
+test_tmux_deployment_files_are_absent() {
+    [ ! -e "$ROOT_DIR/tmux/deploy.sh" ] || fail "tmux deployer still exists"
+    [ ! -e "$ROOT_DIR/tmux/.tmux.conf" ] || fail "tracked tmux config still exists"
+}
+
 test_herdr_deploy_requires_an_installed_herdr
 test_herdr_deploy_writes_exact_active_config_and_new_zsh_block
 test_marker_free_zshrc_is_preserved_and_backed_up_once
@@ -506,5 +511,6 @@ test_hr_stops_when_workspace_list_fails
 test_hr_stops_on_parser_failure_or_nonboolean_result
 test_hr_stops_when_workspace_create_fails
 test_hr_uses_invocation_time_working_directory
+test_tmux_deployment_files_are_absent
 
 printf 'Herdr deploy tests passed\n'
