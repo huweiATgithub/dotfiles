@@ -9,6 +9,9 @@ if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
 fi
 shift
 SOURCE_ENV="$SCRIPT_DIR/env.sh"
+JAQ_MANIFEST="$SCRIPT_DIR/jaq-v3.1.0.sha256"
+# shellcheck source=core/jaq.sh
+. "$SCRIPT_DIR/jaq.sh"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 TARGET_ENV="$CONFIG_HOME/dotfiles/core/env.sh"
 BASHRC="$HOME/.bashrc"
@@ -187,7 +190,9 @@ deploy_file() {
     mv -f -- "$tmp" "$target"
 }
 
-mkdir -p "$HOME/.local/bin"
+LOCAL_BIN="$HOME/.local/bin"
+mkdir -p "$LOCAL_BIN"
+install_dotfiles_jaq "$LOCAL_BIN" "$JAQ_MANIFEST"
 deploy_file "$SOURCE_ENV" "$TARGET_ENV"
 deploy_block "$BASHRC"
 deploy_block "$ZSHENV"
