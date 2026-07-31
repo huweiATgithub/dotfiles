@@ -19,12 +19,14 @@ assert_equals() {
 
 make_setup_fixture() {
     local fixture=$1
-    mkdir -p "$fixture/core" "$fixture/uv" "$fixture/vim" "$fixture/agents"
+    mkdir -p \
+        "$fixture/core" "$fixture/uv" "$fixture/zsh" \
+        "$fixture/vim" "$fixture/agents" "$fixture/herdr"
     cp "$ROOT_DIR/setup.sh" "$fixture/setup.sh"
     cp "$ROOT_DIR/core/env.sh" "$fixture/core/env.sh"
     chmod +x "$fixture/setup.sh"
 
-    for name in core uv vim agents; do
+    for name in core uv zsh vim agents herdr; do
         cat > "$fixture/$name/deploy.sh" <<EOF
 #!/usr/bin/env bash
 if [ "\$#" -ne 1 ] || [ "\$1" != "--dotfiles-setup-child" ]; then
@@ -67,7 +69,18 @@ test_setup_runs_core_first_for_full_deploy() {
     make_setup_fixture "$tmp"
     DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" >/dev/null
 
-    assert_equals $'core\nuv\nagents\nvim' "$(cat "$tmp/deploy.log")"
+    assert_equals $'core\nuv\nzsh\nagents\nherdr\nvim' "$(cat "$tmp/deploy.log")"
+}
+
+test_setup_does_not_add_zsh_to_selected_deploy() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" herdr >/dev/null
+
+    assert_equals $'core\nuv\nherdr' "$(cat "$tmp/deploy.log")"
 }
 
 test_setup_activates_core_environment_for_selected_deployer() {
@@ -211,14 +224,39 @@ EOF
     assert_equals $'core\nuv\nvim' "$(cat "$tmp/deploy.log")"
 }
 
+test_setup_stops_when_zsh_deploy_fails_during_full_run() {
+    local tmp status
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    make_setup_fixture "$tmp"
+    cat > "$tmp/zsh/deploy.sh" <<'EOF'
+#!/usr/bin/env bash
+if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then exit 97; fi
+printf '%s\n' zsh >> "$DEPLOY_LOG"
+exit 34
+EOF
+    chmod +x "$tmp/zsh/deploy.sh"
+
+    set +e
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" >/dev/null 2>&1
+    status=$?
+    set -e
+
+    assert_equals "34" "$status"
+    assert_equals $'core\nuv\nzsh' "$(cat "$tmp/deploy.log")"
+}
+
 test_setup_prepends_core_target_for_selected_deploy
 test_setup_runs_core_once_when_explicitly_requested
 test_setup_runs_core_first_for_full_deploy
+test_setup_does_not_add_zsh_to_selected_deploy
 test_setup_activates_core_environment_for_selected_deployer
 test_setup_stops_when_core_deploy_fails
 test_setup_rejects_unknown_targets
 test_setup_runs_repeated_selected_targets_once
 test_setup_stops_when_uv_deploy_fails
 test_setup_stops_when_selected_deploy_fails
+test_setup_stops_when_zsh_deploy_fails_during_full_run
 
 printf 'setup tests passed\n'

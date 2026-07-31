@@ -2,6 +2,7 @@
 set -e
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 CORE_TARGETS=(core uv)
+FULL_DEPLOY_TARGETS=(zsh)
 
 contains_target() {
     local target=$1
@@ -50,7 +51,10 @@ if [ $# -gt 0 ]; then
         validate_target "$name"
     done
 else
-    selected=("${available[@]}")
+    for name in "${FULL_DEPLOY_TARGETS[@]}"; do
+        validate_target "$name"
+    done
+    selected=("${FULL_DEPLOY_TARGETS[@]}" "${available[@]}")
 fi
 
 targets=()
