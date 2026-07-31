@@ -1,6 +1,8 @@
 onboarding = false
 
 [keys]
+rename_tab = "prefix+comma"
+detach = "prefix+d"
 previous_tab = ["prefix+p", "alt+left"]
 next_tab = ["prefix+n", "alt+right"]
 

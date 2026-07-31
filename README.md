@@ -102,7 +102,7 @@ The [herdr](herdr) directory configures the Herdr terminal workspace manager.
 
 ### Configurations
 
-- [config.toml](herdr/config.toml): disables onboarding, adds Alt-Left/Alt-Right to the previous/next-tab actions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
+- [config.toml](herdr/config.toml): disables onboarding, replaces tab rename with `prefix+,` and detach with `prefix+d`, adds Alt-Left/Alt-Right to the previous/next-tab actions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
 
 ### Deployment
 
@@ -130,7 +130,9 @@ The repository no longer deploys tmux. The removed settings map to Herdr as foll
 | `MouseDown3Pane` copy selection | Migration checklist: direct right-click copy unsupported; plain right-click opens Herdr's pane menu. |
 
 - [ ] Complete the copy-selection workflow: retain useful drag selection, add an explicit/right-click copy action, and recover `Ctrl-v` rectangular selection when Herdr exposes suitable behavior; track [Herdr discussion #2112](https://github.com/herdrdev/herdr/discussions/2112).
-- [ ] Add familiar tmux bindings where matching Herdr actions exist: `prefix+,` for tab rename and Ctrl-Alt-Left/Right for tab reordering.
+- [ ] Add uppercase `B`/`E` WORD motions as part of tmux-compatible Copy Mode word navigation; track [Herdr discussion #1267](https://github.com/herdrdev/herdr/discussions/1267).
+- [ ] Add `f{char}` as part of Vim-style find-character motions in Copy Mode; track [Herdr discussion #1350](https://github.com/herdrdev/herdr/discussions/1350).
+- [ ] Recover Ctrl-Alt-Left/Right tab reordering when Herdr exposes a matching action; track [Herdr discussion #771](https://github.com/herdrdev/herdr/discussions/771).
 - [ ] Support independent workspace views for multiple clients attached to one server instead of one mirrored UI; track [Herdr discussion #651](https://github.com/herdrdev/herdr/discussions/651).
 
 ## Zsh

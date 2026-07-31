@@ -159,6 +159,8 @@ test_herdr_deploy_writes_exact_active_config_and_new_zsh_block() {
 onboarding = false
 
 [keys]
+rename_tab = "prefix+comma"
+detach = "prefix+d"
 previous_tab = ["prefix+p", "alt+left"]
 next_tab = ["prefix+n", "alt+right"]
 
@@ -171,7 +173,7 @@ EOF
 
     deploy_fixture "$tmp" > "$tmp/output"
 
-    cmp -s "$tmp/expected-config" "$ROOT_DIR/herdr/config.toml" || fail "tracked config is not the five-value config"
+    cmp -s "$tmp/expected-config" "$ROOT_DIR/herdr/config.toml" || fail "tracked config is not the expected active config"
     cmp -s "$tmp/expected-config" "$target" || fail "deployed config differs from expected config"
     [ -f "$zshrc" ] || fail "deployment did not create zshrc"
     [ "$(grep -Fxc "$ANCHOR_BEGIN" "$zshrc")" -eq 1 ] || fail "missing or duplicate begin marker"
