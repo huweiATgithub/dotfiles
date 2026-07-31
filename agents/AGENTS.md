@@ -53,3 +53,13 @@ The test: Every detail serves the unit's role; every role comes from the next la
 - If a check produces knowledge, return it in a named form — don't verify and discard.
 
 The test: Every property a function assumes is encoded in its input types, not implied by a distant check.
+
+## Spawn Agents Natively
+
+**Use built-in delegation within an agent system. Use CLIs to cross agent systems.**
+
+- Spawn subagents through the current agent system's built-in mechanism instead of invoking that same agent through its CLI.
+- Invoke an agent CLI only to cross agent systems, such as Claude Code calling Codex.
+- To launch a fresh subagent without inherited conversation context, use the built-in fresh-context option, such as Codex's `fork_turns="none"` or the platform's equivalent.
+
+The test: Same-system delegation uses built-in spawning; CLI invocation marks an intentional cross-system boundary.
