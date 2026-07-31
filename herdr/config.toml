@@ -1,0 +1,11 @@
+onboarding = false
+
+[keys]
+previous_tab = ["prefix+p", "alt+left"]
+next_tab = ["prefix+n", "alt+right"]
+
+[ui]
+copy_on_select = false
+
+[advanced]
+scrollback_limit_bytes = 20000000
