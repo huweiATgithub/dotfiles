@@ -129,7 +129,7 @@ The repository no longer deploys tmux. The removed settings map to Herdr as foll
 | `MouseDown1Pane` clear selection | Built-in later-left-click clearing behavior. |
 | `MouseDown3Pane` copy selection | Migration checklist: direct right-click copy unsupported; plain right-click opens Herdr's pane menu. |
 
-- [ ] Complete the copy-selection workflow: retain useful drag selection, add an explicit/right-click copy action, and recover `Ctrl-v` rectangular selection when Herdr exposes suitable behavior.
+- [ ] Complete the copy-selection workflow: retain useful drag selection, add an explicit/right-click copy action, and recover `Ctrl-v` rectangular selection when Herdr exposes suitable behavior; track [Herdr discussion #2112](https://github.com/herdrdev/herdr/discussions/2112).
 - [ ] Add familiar tmux bindings where matching Herdr actions exist: `prefix+,` for tab rename and Ctrl-Alt-Left/Right for tab reordering.
 - [ ] Support independent workspace views for multiple clients attached to one server instead of one mirrored UI; track [Herdr discussion #651](https://github.com/herdrdev/herdr/discussions/651).
 
