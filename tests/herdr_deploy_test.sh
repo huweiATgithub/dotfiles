@@ -169,6 +169,9 @@ copy_on_select = false
 
 [advanced]
 scrollback_limit_bytes = 20000000
+
+[experimental]
+pane_history = true
 EOF
 
     deploy_fixture "$tmp" > "$tmp/output"
