@@ -426,7 +426,7 @@ deploy_editor_block() (
 )
 
 deploy_configs() {
-    cp -r "$SCRIPT_DIR/.vimrc" "$SCRIPT_DIR/.ideavimrc" "$SCRIPT_DIR/.vim" "$HOME/"
+    cp -r "$SCRIPT_DIR/.vimrc" "$SCRIPT_DIR/.vim" "$HOME/"
     mkdir -p "$CONFIG_HOME/nvim"
     cp "$SCRIPT_DIR/init.vim" "$CONFIG_HOME/nvim/"
 }

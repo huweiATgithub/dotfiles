@@ -13,7 +13,7 @@
 - [x] Consolidate Python provider settings in `dotfiles-providers.vim` instead of `.vimrc`.
 - [x] Update Linux dependency handling for Node-backed plugins.
 - [x] Review current plugins and record likely modern Neovim alternatives.
-- [x] Create a GitHub issue for clipboard behavior; do not solve clipboard in this pass. Issue: https://github.com/huweiATgithub/dotfiles/issues/2
+- [x] Implement yank-only OSC 52 clipboard behavior for Vim and Neovim without platform-specific fallbacks. Issue: https://github.com/huweiATgithub/dotfiles/issues/2
 - [x] Update and test README deployment notes.
 - [x] Guard repeatable installations and provider environment creation, and stop on checked deployment failures.
 - [x] Add cross-platform `core`, ordered before `uv`, to own the user-local-bin PATH and activate it for the current top-level setup process.
@@ -22,8 +22,8 @@
 
 ## Current Decisions
 
-- Vim, Neovim, and IdeaVim config files are repo-owned and may be overwritten by deployment.
+- Vim and Neovim config files are repo-owned and may be overwritten by deployment. IdeaVim is retired; deployment neither installs nor deletes user-side remnants.
 - Shell entrypoints remain user/tool-owned outside narrowly managed blocks. Core owns only its marked PATH blocks in `.bashrc` and `.zshenv`; Vim owns only its marked editor and command-alias block in the configured `.bashrc` or `.zshrc`, and both preserve content outside their markers.
 - `setup.sh` and `setup.ps1` are the only supported public deployment entrypoints. Direct component invocation is rejected before probes or mutation. The error names the corresponding setup command.
-- Clipboard support is deferred to a later session.
+- Only completed yanks copy to the system clipboard, and only through a proven OSC 52 path. Deletes, changes, and puts remain internal; the terminal owns system-clipboard paste.
 - A full Lua migration is out of scope for this pass.

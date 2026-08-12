@@ -774,7 +774,7 @@ test_linux_deploy_bootstraps_nvim_and_providers() {
     run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix" "$fakebin:/usr/bin:/bin"
 
     assert_file "$home/.vimrc"
-    assert_file "$home/.ideavimrc"
+    [ ! -e "$home/.ideavimrc" ] || fail "fresh deployment installed retired IdeaVim config"
     assert_file "$home/.config/nvim/init.vim"
     assert_dir "$home/.vim/Usnippets"
     assert_file "$home/.vim/dotfiles-providers.vim"
@@ -786,6 +786,27 @@ test_linux_deploy_bootstraps_nvim_and_providers() {
     assert_contains "$log" "uv pip install --python $home/.local/share/dotfiles/nvim-python/bin/python -r $ROOT_DIR/vim/requirements-neovim.txt"
     assert_contains "$log" "npm install -g neovim"
     assert_contains "$log" "nvim --headless +PlugInstall +qall"
+}
+
+test_linux_deploy_preserves_retired_ideavim_config() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local home="$tmp/home"
+    local fakebin="$tmp/bin"
+    local log="$tmp/deploy.log"
+    local node_prefix="$tmp/node-prefix"
+    local ideavim="$home/.ideavimrc"
+    local saved="$tmp/ideavim.saved"
+    mkdir -p "$home" "$node_prefix/bin"
+    printf 'user-owned IdeaVim remnant\n' > "$ideavim"
+    cp "$ideavim" "$saved"
+    make_stub_bin "$fakebin" "$home" "0.12.4"
+
+    run_deploy_with_stubs "$home" "$fakebin" "$log" "$node_prefix"
+
+    cmp -s "$saved" "$ideavim" || fail "deployment changed the retired user-side IdeaVim config"
 }
 
 test_linux_deploy_uses_managed_nvim_after_node_path_prepend() {
@@ -1738,6 +1759,7 @@ test_linux_redeploy_moves_editor_block_after_late_override
 test_linux_editor_block_failed_commit_cleans_backup_before_retry
 test_linux_deploy_rejects_symlinked_editor_rc
 test_linux_deploy_bootstraps_nvim_and_providers
+test_linux_deploy_preserves_retired_ideavim_config
 test_linux_deploy_uses_managed_nvim_after_node_path_prepend
 test_linux_deploy_keeps_current_nvim
 test_linux_vim_plug_download_is_etag_conditional

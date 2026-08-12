@@ -48,14 +48,14 @@ The Windows deploy script follows the same policy and installs `uv.exe` into `$H
 
 ## Vim
 
-The [vim](vim) directory configures Vim, Neovim, and IdeaVim around shared Vim-compatible settings.
+The [vim](vim) directory configures Vim and Neovim around shared Vim-compatible settings.
 
 ### Configurations
 
 - [init.vim](vim/init.vim): Neovim entrypoint. It loads the Vim-compatible [.vimrc](vim/.vimrc).
-- [.ideavimrc](vim/.ideavimrc): IdeaVim entrypoint. It loads the shared [.vimrc_common](vim/.vim/.vimrc_common).
 - [.vimrc](vim/.vimrc): Vim entrypoint. It loads the shared [.vimrc_common](vim/.vim/.vimrc_common).
-- [.vimrc_common](vim/.vim/.vimrc_common): shared Vim and IdeaVim settings. It loads [mswin.vim](vim/.vim/mswin.vim).
+- [.vimrc_common](vim/.vim/.vimrc_common): settings shared by Vim and Neovim. It loads [mswin.vim](vim/.vim/mswin.vim).
+- [clipboard.vim](vim/.vim/clipboard.vim): yank-only OSC 52 system-clipboard integration for terminal Vim and Neovim.
 - [mswin.vim](vim/.vim/mswin.vim): Windows-style shortcuts.
 - [Usnippets](vim/.vim/Usnippets): UltiSnips snippets and extra plugin configuration.
 - [requirements-neovim.txt](vim/requirements-neovim.txt): Python packages installed into the dedicated Neovim provider environment.
@@ -64,13 +64,15 @@ The [vim](vim) directory configures Vim, Neovim, and IdeaVim around shared Vim-c
 
 The plugin manager is installed at `$HOME/.vim/autoload`, which is on Vim's default runtimepath and is added to Neovim by `init.vim`.
 
+The `clipboard` option remains empty, so deletes, changes, and puts retain Vim's internal register behavior. Completed yanks additionally copy to the system clipboard only when OSC 52 is proven: Neovim caches an exact `OSC 52` provider after terminal detection, while classic Vim performs one local `tput -x Ms` terminfo probe during startup. The configuration does not fall back to platform clipboard tools. Ctrl+V is not mapped by the repo; the terminal emulator owns native system-clipboard paste, and Ctrl+Q remains available for blockwise Visual mode.
+
 #### Linux (Ubuntu) [vim/deploy.sh](vim/deploy.sh)
 
 The Linux deploy script installs Vim if missing, installs the official stable Neovim binary into `$XDG_DATA_HOME/dotfiles/nvim-linux-x86_64` when `nvim` is missing or older than 0.11.3, and symlinks it to `$HOME/.local/bin/nvim`.
 
 After proving Neovim, deployment maintains a narrowly marked editor block at the end of the startup file for the configured shell named by `$SHELL`: `$HOME/.bashrc` for Bash or `${ZDOTDIR:-$HOME}/.zshrc` for Zsh. The block forces `EDITOR=nvim` whenever `nvim` resolves, falls back to `vim` only when Neovim is unavailable and `EDITOR` is empty, and preserves all content outside its markers. The same block unconditionally aliases `vim`, `vi`, and `v` to the escaped `nvim` command because deployment has already proven Neovim; the escape prevents an existing `nvim` alias from redirecting these mappings. Start a new shell or reload that startup file to apply the persisted editor policy.
 
-Before copying configuration, deployment requires uv and resolves a complete Node/npm runtime from the active `PATH` or nvm. It then copies `.vimrc`, `.ideavimrc`, `.vim/`, and `init.vim` into their home/config locations, revalidates `vim-plug` with its saved HTTP ETag and downloads it only when upstream changes, uses uv to create or update a dedicated Neovim Python environment at `$XDG_DATA_HOME/dotfiles/nvim-python`, installs the Neovim Node provider with the selected npm, writes `$HOME/.vim/dotfiles-providers.vim`, and runs `nvim --headless +PlugInstall +qall`.
+Before copying configuration, deployment requires uv and resolves a complete Node/npm runtime from the active `PATH` or nvm. It then copies `.vimrc`, `.vim/`, and `init.vim` into their home/config locations, revalidates `vim-plug` with its saved HTTP ETag and downloads it only when upstream changes, uses uv to create or update a dedicated Neovim Python environment at `$XDG_DATA_HOME/dotfiles/nvim-python`, installs the Neovim Node provider with the selected npm, writes `$HOME/.vim/dotfiles-providers.vim`, and runs `nvim --headless +PlugInstall +qall`.
 
 The generated provider file records the dedicated Python interpreter as `g:python3_host_prog`, writes the proven Node path as `g:coc_node_path`, prepends the proven Node directory to the editor process `PATH`, and points `g:node_host_prog` to the npm package's JavaScript host entrypoint. These paths remain authoritative when Neovim starts from an environment with a smaller `PATH`.
 
@@ -82,7 +84,7 @@ The Windows deploy script installs Vim, Neovim, and Node through Scoop only when
 
 Deployment resolves and proves Node and its matching npm, derives the Node-provider JavaScript entrypoint from npm's global root, and installs the global `neovim` package only when that entrypoint is missing. It prepends the proven Node directory to the editor process `PATH` and writes `g:python3_host_prog`, `g:coc_node_path`, and `g:node_host_prog` to `$HOME\.vim\dotfiles-providers.vim`, with `g:node_host_prog` naming the JavaScript entrypoint.
 
-Only when deployment finds a matching `python3*.dll` under Python's resolved `sys.base_prefix` does it add `pythonthreedll` and `pythonthreehome` settings for classic Vim. The script installs `vim-plug`, copies the Vim, IdeaVim, and Neovim configuration files into their Windows locations, and runs plugin installation. Guarded installations and environment creation reuse existing state; checked native-command failures and unresolved required commands stop deployment. Program installation may require elevation; [deploy_install_vim_nvim.ps1](vim/deploy_install_vim_nvim.ps1) remains an internal prerequisite installer helper, not a full deployment entrypoint.
+Only when deployment finds a matching `python3*.dll` under Python's resolved `sys.base_prefix` does it add `pythonthreedll` and `pythonthreehome` settings for classic Vim. The script installs `vim-plug`, copies the Vim and Neovim configuration files into their Windows locations, and runs plugin installation. Guarded installations and environment creation reuse existing state; checked native-command failures and unresolved required commands stop deployment. Program installation may require elevation; [deploy_install_vim_nvim.ps1](vim/deploy_install_vim_nvim.ps1) remains an internal prerequisite installer helper, not a full deployment entrypoint.
 
 ### Modernization Candidates
 

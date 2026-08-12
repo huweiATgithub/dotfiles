@@ -194,7 +194,6 @@ Invoke-WebRequest -UseBasicParsing -Uri https://raw.githubusercontent.com/junegu
 
 # Copying configurations
 Write-Host "    Copying Configurations"
-Copy-Item -PassThru -Path "$PSScriptRoot\.ideavimrc"  -Destination "$HOME/_ideavimrc"
 Copy-Item -PassThru -Path "$PSScriptRoot\.vimrc"  -Destination "$HOME/_vimrc"
 # if the nvim folder does not exist, create it
 if (-not (Test-Path "$env:LOCALAPPDATA/nvim")) {

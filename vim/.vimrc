@@ -6,6 +6,7 @@ if filereadable(s:dotfiles_provider_config)
     execute "source" fnameescape(s:dotfiles_provider_config)
 endif
 source ~/.vim/.vimrc_common
+source ~/.vim/clipboard.vim
 set spell
 set spellfile=~/.vim/spell/en.utf-8.add
 

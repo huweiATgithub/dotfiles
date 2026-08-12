@@ -711,7 +711,7 @@ try {
             Assert-Contains -Text $log -Expected "nvim|$($fixture.Bin)\nvim.exe|--headless +PlugInstall +qall" -Message "Neovim plugins were not installed"
 
             Assert-FileExists -Path (Join-Path $fixture.Home "_vimrc") -Message "Vim config was not copied"
-            Assert-FileExists -Path (Join-Path $fixture.Home "_ideavimrc") -Message "IdeaVim config was not copied"
+            Assert-PathMissing -Path (Join-Path $fixture.Home "_ideavimrc") -Message "fresh deployment installed retired IdeaVim config"
             Assert-FileExists -Path (Join-Path $fixture.LocalAppData "nvim\init.vim") -Message "Neovim config was not copied"
             Assert-FileExists -Path (Join-Path $fixture.Home ".vim\autoload\plug.vim") -Message "plugin manager was not downloaded into the fixture"
             Assert-FileExists -Path (Join-Path $fixture.Home ".vim\Usnippets\snippets.snippets") -Message "the real batch helper did not copy the fixture-owned Vim directory"
@@ -725,6 +725,23 @@ try {
             Assert-Contains -Text $provider -Expected "let g:node_host_prog = '$(ConvertTo-TestVimPath $fixture.NodeHostJavaScript)'" -Message "provider omitted the proven Node-host JavaScript path"
             Assert-Contains -Text $provider -Expected "let &pythonthreedll = '$(ConvertTo-TestVimPath (Join-Path $fixture.PythonBase 'python312.dll'))'" -Message "classic Vim DLL setting was not derived from the fixture Python base"
             Assert-Contains -Text $provider -Expected "let &pythonthreehome = '$(ConvertTo-TestVimPath $fixture.PythonBase)'" -Message "classic Vim home setting was not derived from the fixture Python base"
+        } finally {
+            Remove-VimDeployFixture -Fixture $fixture
+        }
+    }
+
+    Run-Test "deployment preserves a retired user-side IdeaVim config" {
+        $fixture = New-VimDeployFixture -Name "retired-ideavim" -PathUv
+        try {
+            Set-VimDeployFixtureEnvironment -Fixture $fixture
+            $ideaVimPath = Join-Path $fixture.Home "_ideavimrc"
+            $expectedBytes = [System.Text.Encoding]::UTF8.GetBytes("user-owned IdeaVim remnant`r`n")
+            [System.IO.File]::WriteAllBytes($ideaVimPath, $expectedBytes)
+
+            $result = Invoke-IsolatedVimDeploy
+
+            Assert-Equal -Expected 0 -Actual $result.Status -Message "deployment failed: $($result.Output)"
+            Assert-BytesEqual -Expected $expectedBytes -Actual ([System.IO.File]::ReadAllBytes($ideaVimPath)) -Message "deployment changed the retired user-side IdeaVim config"
         } finally {
             Remove-VimDeployFixture -Fixture $fixture
         }

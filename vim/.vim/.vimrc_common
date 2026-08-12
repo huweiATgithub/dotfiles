@@ -1,6 +1,5 @@
 """ Common settings
-" The settings in this page is supposed to be used both by IdeaVim and vim.
-" Plugins are loaded in this package, but only plugins used in both places have their settings here.
+" Vim-compatible settings shared by Vim and Neovim.
 scriptencoding utf-8
 set encoding=utf-8
 set fileencoding=utf-8

@@ -9,20 +9,12 @@ fail() {
     exit 1
 }
 
-assert_ideavim_surfaces_have_no_terminal_insert_mappings() {
-    local config
-    for config in "$ROOT_DIR/vim/.ideavimrc" "$ROOT_DIR/vim/.vim/.vimrc_common"; do
-        if grep -Eiq '^[[:space:]]*i(nore)?map[[:space:]].*<C-[aej]>' "$config"; then
-            fail "terminal-only Insert mapping found in ${config#"$ROOT_DIR/"}"
-        fi
-    done
-}
-
 make_vim_home() {
     local home=$1
     mkdir -p "$home/.vim/autoload"
     cp "$ROOT_DIR/vim/.vim/.vimrc_common" "$home/.vim/.vimrc_common"
     cp "$ROOT_DIR/vim/.vim/mswin.vim" "$home/.vim/mswin.vim"
+    cp "$ROOT_DIR/vim/.vim/clipboard.vim" "$home/.vim/clipboard.vim"
 
     cat > "$home/.vim/autoload/plug.vim" <<'VIM'
 function! plug#begin(...) abort
@@ -39,6 +31,9 @@ write_keymap_probe() {
     cat > "$probe" <<'VIM'
 try
     execute 'source ' . fnameescape($HOME . '/.vim/autoload/plug.vim')
+    if has('nvim')
+        let g:clipboard = 'osc52'
+    endif
     execute 'source ' . fnameescape($DOTFILES_VIM_CONFIG)
 catch
     call writefile(['configuration error: ' . v:exception, 'at ' . v:throwpoint], $DOTFILES_VIM_RESULT)
@@ -59,6 +54,21 @@ for arrow in ['<Up>', '<Down>', '<Left>', '<Right>']
         call assert_equal('', maparg(arrow, mode), arrow . ' remains disabled in ' . mode . ' mode')
     endfor
 endfor
+
+for [lhs, mode] in [
+            \ ["\<C-X>", 'x'],
+            \ ["\<C-C>", 'x'],
+            \ ["\<C-V>", 'n'],
+            \ ["\<C-V>", 'x'],
+            \ ["\<C-V>", 'i'],
+            \ ["\<C-V>", 'c'],
+            \ ]
+    call assert_equal('', maparg(lhs, mode), keytrans(lhs) . ' remains a repo clipboard mapping in ' . mode . ' mode')
+endfor
+
+let ctrl_q_mapping = maparg("\<C-Q>", 'n', 0, 1)
+call assert_equal('<C-V>', get(ctrl_q_mapping, 'rhs', ''), 'Normal Ctrl+Q no longer exposes blockwise Visual mode')
+call assert_equal(1, exists('#dotfiles_osc52_yank#TextYankPost'), 'terminal clipboard module was not loaded')
 
 call assert_equal('<Left>', maparg("\<C-h>", 'i'), 'Insert Ctrl+H changed')
 call assert_equal('<Up>', maparg("\<C-k>", 'i'), 'Insert Ctrl+K changed')
@@ -138,9 +148,6 @@ run_editor_probe() {
     [ "$(cat "$result")" = PASS ] || fail "$editor_name probe did not report PASS"
     printf 'PASS: %s terminal Insert keymaps\n' "$editor_name"
 }
-
-assert_ideavim_surfaces_have_no_terminal_insert_mappings
-printf 'PASS: IdeaVim surfaces have no terminal Insert mappings\n'
 
 editors_run=0
 for editor_name in vim nvim; do

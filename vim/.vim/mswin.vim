@@ -28,30 +28,7 @@ set backspace=indent,eol,start whichwrap+=<,>,[,]
 " backspace in Visual mode deletes selection
 vnoremap <BS> d
 
-if has("clipboard")
-    " CTRL-X
-    vnoremap <C-X> "+x
-
-    " CTRL-C
-    vnoremap <C-C> "+y
-
-    " CTRL-V
-    map <C-V>		"+gP
-    cmap <C-V>		<C-R>+
-endif
-
-" Pasting blockwise and linewise selections is not possible in Insert and
-" Visual mode without the +virtualedit feature.  They are pasted as if they
-" were characterwise instead.
-" Uses the paste.vim autoload script.
-" Use CTRL-G u to have CTRL-Z only undo the paste.
-
-if 1
-    exe 'inoremap <script> <C-V> <C-G>u' . paste#paste_cmd['i']
-    exe 'vnoremap <script> <C-V> ' . paste#paste_cmd['v']
-endif
-
-" Use CTRL-Q to do what CTRL-V used to do
+" Keep blockwise Visual mode available when the terminal owns CTRL-V.
 noremap <C-Q>		<C-V>
 
 " Use CTRL-S for saving, also in Insert mode (<C-O> doesn't work well when
@@ -59,12 +36,6 @@ noremap <C-Q>		<C-V>
 noremap <C-S>		:update<CR>
 vnoremap <C-S>		<C-C>:update<CR>
 inoremap <C-S>		<Esc>:update<CR>gi
-
-" For CTRL-V to work autoselect must be off.
-" On Unix we have two selections, autoselect can be used.
-if !has("unix")
-  set guioptions-=a
-endif
 
 " CTRL-Z is Undo; not in cmdline though
 noremap <C-Z> u
