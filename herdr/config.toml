@@ -5,6 +5,8 @@ rename_tab = "prefix+comma"
 detach = "prefix+d"
 previous_tab = ["prefix+p", "alt+left"]
 next_tab = ["prefix+n", "alt+right"]
+move_tab_previous = "ctrl+alt+left"
+move_tab_next = "ctrl+alt+right"
 
 [ui]
 copy_on_select = false
