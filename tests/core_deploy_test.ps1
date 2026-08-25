@@ -6,10 +6,12 @@ $rootDir = Split-Path $PSScriptRoot -Parent
 $envScript = Join-Path $rootDir "core\env.ps1"
 $deployScript = Join-Path $rootDir "core\deploy.ps1"
 $jaqScript = Join-Path $rootDir "core\jaq.ps1"
-$jaqManifest = Join-Path $rootDir "core\jaq-v3.1.0.sha256"
+$uvScript = Join-Path $rootDir "core\uv.ps1"
+$pixiScript = Join-Path $rootDir "core\pixi.ps1"
+$powerShellCommand = Get-Command powershell -CommandType Application -ErrorAction Stop
 
 if ($ParseOnly) {
-    foreach ($parseFile in @($PSCommandPath, $envScript, $deployScript, $jaqScript)) {
+    foreach ($parseFile in @($PSCommandPath, $envScript, $deployScript, $jaqScript, $uvScript, $pixiScript)) {
         $tokens = $null
         $parseErrors = $null
         [System.Management.Automation.Language.Parser]::ParseFile(
@@ -27,6 +29,8 @@ if ($ParseOnly) {
 }
 
 $suiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("dotfiles-core-test-" + [System.Guid]::NewGuid())
+$fixtureApplication = Join-Path $suiteRoot "fixture-tool.exe"
+$utf8NoBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
 
 function Fail([string]$message) {
     throw "FAIL: $message"
@@ -44,6 +48,12 @@ function Assert-True([bool]$condition, [string]$message) {
     }
 }
 
+function Assert-Contains([string]$text, [string]$expected, [string]$message) {
+    if (-not $text.Contains($expected)) {
+        Fail "$message. Missing '$expected' in: $text"
+    }
+}
+
 function Get-NormalizedPathEntry([string]$entry) {
     return $entry.Trim().TrimEnd([char[]]"\/")
 }
@@ -52,19 +62,35 @@ function Set-FixtureHome([string]$fixtureHome) {
     Set-Variable -Name HOME -Value $fixtureHome -Scope Global -Force
 }
 
-function Add-FixtureJaq([string]$fixtureHome) {
-    $localBin = Join-Path $fixtureHome ".local\bin"
-    New-Item -ItemType Directory -Path $localBin -Force | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $localBin "jaq.exe"), "existing-jaq")
+function Install-TestApplication {
+    param(
+        [Parameter(Mandatory = $true)][string]$Destination,
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][int]$ExitCode
+    )
+
+    $parent = Split-Path $Destination -Parent
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    Copy-Item -Path $fixtureApplication -Destination $Destination -Force
+    [System.IO.File]::WriteAllText("$Destination.label", $Label, $utf8NoBom)
+    [System.IO.File]::WriteAllText("$Destination.exit-code", $ExitCode.ToString(), $utf8NoBom)
 }
 
-function Test-JaqAssetAndManifestContract {
+function Add-FixtureCoreTools {
+    param(
+        [Parameter(Mandatory = $true)][string]$FixtureHome,
+        [int]$UvExitCode = 0
+    )
+
+    $localBin = Join-Path $FixtureHome ".local\bin"
+    Install-TestApplication -Destination (Join-Path $localBin "jaq.exe") -Label "existing-jaq" -ExitCode 0
+    Install-TestApplication -Destination (Join-Path $localBin "uv.exe") -Label "existing-uv" -ExitCode $UvExitCode
+    Install-TestApplication -Destination (Join-Path $localBin "pixi.exe") -Label "existing-pixi" -ExitCode 0
+}
+
+function Test-JaqAssetContract {
     $asset = Get-DotfilesJaqAsset -Architecture "X64"
     Assert-Equal "jaq-x86_64-pc-windows-msvc.exe" $asset "Windows x64 asset mismatch"
-    Assert-Equal `
-        "8f4acdbd567f5f4615d95c64b0409f6d73d1597a8b1d847efae50aeacde5a43a" `
-        (Get-DotfilesJaqDigest -ManifestPath $jaqManifest -Asset $asset) `
-        "Windows x64 digest mismatch"
 
     $failed = $false
     try {
@@ -76,87 +102,89 @@ function Test-JaqAssetAndManifestContract {
     Assert-True $failed "Windows Arm64 unexpectedly resolved"
 }
 
-function Test-JaqInstallSuccessAndChecksumFailure {
+function Test-JaqInstallUsesLatestReleaseAndReturnsProvenPath {
     $caseRoot = Join-Path $suiteRoot "jaq-install"
     $localBin = Join-Path $caseRoot "home\.local\bin"
     $target = Join-Path $localBin "jaq.exe"
-    $expectedDigest = Get-DotfilesJaqDigest `
-        -ManifestPath $jaqManifest `
-        -Asset "jaq-x86_64-pc-windows-msvc.exe"
+    $log = Join-Path $caseRoot "jaq.log"
     $downloadLog = New-Object System.Collections.Generic.List[string]
-    $resolver = { param($Name) return $null }.GetNewClosure()
     $downloader = {
         param($Uri, $OutFile)
+        Write-Output "downloader-noise"
         $downloadLog.Add($Uri)
-        [System.IO.File]::WriteAllText($OutFile, "fixture-binary")
+        Copy-Item -Path $fixtureApplication -Destination $OutFile -Force
+        [System.IO.File]::WriteAllText("$OutFile.label", "staged", $utf8NoBom)
+        [System.IO.File]::WriteAllText("$OutFile.exit-code", "0", $utf8NoBom)
     }.GetNewClosure()
-    $hasher = { param($Path) return $expectedDigest }.GetNewClosure()
+    $env:JAQ_TEST_LOG = $log
+    $powerShellBin = Split-Path $powerShellCommand.Source -Parent
+    $env:Path = @($powerShellBin, "$env:SystemRoot\System32") -join ";"
 
-    Install-DotfilesJaq `
+    $result = Install-DotfilesJaq `
         -LocalBin $localBin `
-        -ManifestPath $jaqManifest `
         -Architecture "X64" `
-        -CommandResolver $resolver `
-        -Downloader $downloader `
-        -Hasher $hasher
+        -Downloader $downloader
 
     Assert-True (Test-Path -LiteralPath $target -PathType Leaf) "jaq.exe was not installed"
-    Assert-Equal "fixture-binary" ([System.IO.File]::ReadAllText($target)) "installed jaq bytes differ"
+    Assert-Equal $target $result "installed jaq did not return its exact path"
     Assert-Equal 1 $downloadLog.Count "jaq download count mismatch"
-    Assert-True `
-        ($downloadLog[0] -like "*/v3.1.0/jaq-x86_64-pc-windows-msvc.exe") `
-        "jaq download URL was not pinned"
+    Assert-Equal `
+        "https://github.com/01mf02/jaq/releases/latest/download/jaq-x86_64-pc-windows-msvc.exe" `
+        $downloadLog[0] `
+        "jaq download URL did not use latest stable"
+    $probeLog = [System.IO.File]::ReadAllText($log)
+    Assert-Contains $probeLog "staged --version" "staged jaq was not proven"
+    Assert-Contains $probeLog "final --version" "installed jaq was not reproven"
     Assert-Equal `
         0 `
         @(Get-ChildItem -LiteralPath $localBin -Filter ".jaq.*.exe" -ErrorAction SilentlyContinue).Count `
         "successful install leaked staging files"
 
-    Remove-Item -LiteralPath $target -Force
-    $failed = $false
-    try {
-        Install-DotfilesJaq `
-            -LocalBin $localBin `
-            -ManifestPath $jaqManifest `
-            -Architecture "X64" `
-            -CommandResolver $resolver `
-            -Downloader $downloader `
-            -Hasher { param($Path) return ("0" * 64) }
+    $result = Install-DotfilesJaq -LocalBin $localBin -Architecture "X64" -Downloader {
+        param($Uri, $OutFile)
+        throw "downloader must not run for proven local jaq"
     }
-    catch {
-        $failed = $true
-    }
-    Assert-True $failed "checksum mismatch succeeded"
-    Assert-True (-not (Test-Path -LiteralPath $target)) "checksum mismatch exposed jaq.exe"
-    Assert-Equal `
-        0 `
-        @(Get-ChildItem -LiteralPath $localBin -Filter ".jaq.*.exe" -ErrorAction SilentlyContinue).Count `
-        "checksum mismatch leaked staging files"
+    Assert-Equal $target $result "proven local jaq did not return its exact path"
+    Assert-Equal 1 $downloadLog.Count "proven local jaq triggered another download"
 }
 
-function Test-JaqSkipUnsupportedAndMoveFailure {
+function Test-JaqReusesProvenPathThenValidLocalFallback {
+    $caseRoot = Join-Path $suiteRoot "jaq-resolution"
+    $pathBin = Join-Path $caseRoot "path-bin"
+    $localBin = Join-Path $caseRoot "home\.local\bin"
+    $pathJaq = Join-Path $pathBin "jaq.exe"
+    $localJaq = Join-Path $localBin "jaq.exe"
+    $log = Join-Path $caseRoot "jaq.log"
+    $powerShellBin = Split-Path $powerShellCommand.Source -Parent
+    $env:JAQ_TEST_LOG = $log
+    $env:Path = @($pathBin, $powerShellBin, "$env:SystemRoot\System32") -join ";"
+    Install-TestApplication -Destination $pathJaq -Label "path-valid" -ExitCode 0
+
+    $result = Install-DotfilesJaq -LocalBin $localBin -Architecture "X64" -Downloader {
+        param($Uri, $OutFile)
+        throw "downloader must not run for proven PATH jaq"
+    }
+    Assert-Equal $pathJaq $result "proven PATH jaq did not return its exact path"
+    Assert-Contains ([System.IO.File]::ReadAllText($log)) "path-valid --version" "PATH jaq was not proven"
+
+    Install-TestApplication -Destination $pathJaq -Label "path-broken" -ExitCode 9
+    Install-TestApplication -Destination $localJaq -Label "local-valid" -ExitCode 0
+    $result = Install-DotfilesJaq -LocalBin $localBin -Architecture "X64" -Downloader {
+        param($Uri, $OutFile)
+        throw "downloader must not run for proven local jaq"
+    }
+    $probeLog = [System.IO.File]::ReadAllText($log)
+    Assert-Equal $localJaq $result "valid local jaq did not follow a broken PATH jaq"
+    Assert-Contains $probeLog "path-broken --version" "broken PATH jaq was not checked"
+    Assert-Contains $probeLog "local-valid --version" "local jaq was not proven"
+}
+
+function Test-JaqUnsupportedAndFailedStageBoundaries {
     $caseRoot = Join-Path $suiteRoot "jaq-boundaries"
     $localBin = Join-Path $caseRoot "home\.local\bin"
     $target = Join-Path $localBin "jaq.exe"
-    New-Item -ItemType Directory -Path $localBin -Force | Out-Null
-    [System.IO.File]::WriteAllText($target, "existing-jaq")
-    $throwingDownloader = { param($Uri, $OutFile) throw "downloader must not run" }
-
-    Install-DotfilesJaq `
-        -LocalBin $localBin `
-        -ManifestPath $jaqManifest `
-        -Architecture "X64" `
-        -CommandResolver { param($Name) return $null } `
-        -Downloader $throwingDownloader
-    Assert-Equal "existing-jaq" ([System.IO.File]::ReadAllText($target)) "existing target changed"
-
-    Remove-Item -LiteralPath $target -Force
-    Install-DotfilesJaq `
-        -LocalBin $localBin `
-        -ManifestPath $jaqManifest `
-        -Architecture "X64" `
-        -CommandResolver { param($Name) return [pscustomobject]@{ Source = "fixture-jaq" } } `
-        -Downloader $throwingDownloader
-    Assert-True (-not (Test-Path -LiteralPath $target)) "PATH skip created a target"
+    $powerShellBin = Split-Path $powerShellCommand.Source -Parent
+    $env:Path = @($powerShellBin, "$env:SystemRoot\System32") -join ";"
 
     $downloadCount = 0
     $failed = $false
@@ -168,9 +196,7 @@ function Test-JaqSkipUnsupportedAndMoveFailure {
     try {
         Install-DotfilesJaq `
             -LocalBin $localBin `
-            -ManifestPath $jaqManifest `
             -Architecture "Arm64" `
-            -CommandResolver { param($Name) return $null } `
             -Downloader $countingDownloader
     }
     catch {
@@ -179,34 +205,88 @@ function Test-JaqSkipUnsupportedAndMoveFailure {
     Assert-True $failed "unsupported Windows architecture succeeded"
     Assert-Equal 0 $downloadCount "unsupported architecture reached downloader"
 
-    $expectedDigest = Get-DotfilesJaqDigest `
-        -ManifestPath $jaqManifest `
-        -Asset "jaq-x86_64-pc-windows-msvc.exe"
-    $raceDownloader = {
+    New-Item -ItemType Directory -Path $localBin -Force | Out-Null
+    $oldTarget = [byte[]](0, 1, 2, 3)
+    [System.IO.File]::WriteAllBytes($target, $oldTarget)
+    $env:JAQ_TEST_LOG = Join-Path $caseRoot "jaq.log"
+    $failingDownloader = {
         param($Uri, $OutFile)
-        [System.IO.File]::WriteAllText($OutFile, "new-jaq")
-        [System.IO.File]::WriteAllText($target, "race-existing")
+        Copy-Item -Path $fixtureApplication -Destination $OutFile -Force
+        [System.IO.File]::WriteAllText("$OutFile.label", "staged-broken", $utf8NoBom)
+        [System.IO.File]::WriteAllText("$OutFile.exit-code", "12", $utf8NoBom)
     }.GetNewClosure()
     $failed = $false
     try {
         Install-DotfilesJaq `
             -LocalBin $localBin `
-            -ManifestPath $jaqManifest `
             -Architecture "X64" `
-            -CommandResolver { param($Name) return $null } `
-            -Downloader $raceDownloader `
-            -Hasher { param($Path) return $expectedDigest }.GetNewClosure() `
-            -Mover { param($Stage, $Target) throw "fixture move failure" }
+            -Downloader $failingDownloader
     }
     catch {
         $failed = $true
     }
-    Assert-True $failed "move failure succeeded"
-    Assert-Equal "race-existing" ([System.IO.File]::ReadAllText($target)) "move failure changed target"
+    Assert-True $failed "failed staged jaq probe succeeded"
+    Assert-Contains `
+        ([System.IO.File]::ReadAllText($env:JAQ_TEST_LOG)) `
+        "staged-broken --version" `
+        "staged jaq was not probed"
+    Assert-Equal `
+        ([System.Convert]::ToBase64String($oldTarget)) `
+        ([System.Convert]::ToBase64String([System.IO.File]::ReadAllBytes($target))) `
+        "failed staged probe changed the target"
     Assert-Equal `
         0 `
         @(Get-ChildItem -LiteralPath $localBin -Filter ".jaq.*.exe" -ErrorAction SilentlyContinue).Count `
-        "move failure leaked staging files"
+        "failed staged probe leaked staging files"
+}
+
+function Test-CoreProvesToolsInOrderBeforePathDeployment {
+    $successHome = Join-Path $suiteRoot "tool-order\home"
+    $successLocalBin = Join-Path $successHome ".local\bin"
+    $successLog = Join-Path $suiteRoot "tool-order\tools.log"
+    $unrelatedPath = Join-Path $suiteRoot "tool-order-unrelated"
+    Set-FixtureHome $successHome
+    $env:Path = $unrelatedPath
+    $env:JAQ_TEST_LOG = $successLog
+    Add-FixtureCoreTools -FixtureHome $successHome
+
+    & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
+
+    $successLines = @([System.IO.File]::ReadAllLines($successLog))
+    Assert-Equal 3 $successLines.Count "Core tool probe count mismatch"
+    Assert-Equal "existing-jaq --version" $successLines[0] "Core did not prove jaq first"
+    Assert-Equal "existing-uv --version" $successLines[1] "Core did not prove uv second"
+    Assert-Equal "existing-pixi --version" $successLines[2] "Core did not prove Pixi third"
+    Assert-Equal $successLocalBin @($env:Path -split ";")[0] "Core did not deploy PATH after tool proof"
+
+    $failureHome = Join-Path $suiteRoot "tool-failure\home"
+    $failureLog = Join-Path $suiteRoot "tool-failure\tools.log"
+    $failurePath = Join-Path $suiteRoot "tool-failure-unrelated"
+    Set-FixtureHome $failureHome
+    $env:Path = $failurePath
+    $env:JAQ_TEST_LOG = $failureLog
+    Add-FixtureCoreTools -FixtureHome $failureHome -UvExitCode 9
+    function global:Invoke-WebRequest {
+        throw "fixture uv download failure"
+    }
+
+    $failed = $false
+    try {
+        & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
+    }
+    catch {
+        $failed = $true
+    }
+    finally {
+        Remove-Item -Path Function:\Invoke-WebRequest -Force -ErrorAction SilentlyContinue
+    }
+
+    Assert-True $failed "Core succeeded after uv failed"
+    $failureLines = @([System.IO.File]::ReadAllLines($failureLog))
+    Assert-Equal 2 $failureLines.Count "Core continued probing after uv failure"
+    Assert-Equal "existing-jaq --version" $failureLines[0] "failed Core run did not prove jaq first"
+    Assert-Equal "existing-uv --version" $failureLines[1] "failed Core run did not stop at uv"
+    Assert-Equal $failurePath $env:Path "Core changed process PATH after uv failed"
 }
 
 function Test-ProcessDeploymentPrependsLocalBinAndIsIdempotent {
@@ -216,7 +296,7 @@ function Test-ProcessDeploymentPrependsLocalBinAndIsIdempotent {
     $unrelatedSecond = Join-Path $suiteRoot "unrelated-second"
     Set-FixtureHome $fixtureHome
     $env:Path = @($unrelatedFirst, $unrelatedSecond) -join ";"
-    Add-FixtureJaq $fixtureHome
+    Add-FixtureCoreTools -FixtureHome $fixtureHome
 
     & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
 
@@ -239,7 +319,7 @@ function Test-EquivalentLocalBinIsNotDuplicated {
     $initialPath = @($equivalentLocalBin, $unrelatedFirst, $unrelatedSecond) -join ";"
     Set-FixtureHome $fixtureHome
     $env:Path = $initialPath
-    Add-FixtureJaq $fixtureHome
+    Add-FixtureCoreTools -FixtureHome $fixtureHome
 
     & $deployScript -DotfilesSetupChild -EnvironmentTarget Process
 
@@ -259,18 +339,53 @@ function Test-EquivalentLocalBinIsNotDuplicated {
 
 $originalHome = $HOME
 $originalPath = [System.Environment]::GetEnvironmentVariable("Path", "Process")
+$originalJaqTestLog = [System.Environment]::GetEnvironmentVariable("JAQ_TEST_LOG", "Process")
 New-Item -ItemType Directory -Path $suiteRoot -Force | Out-Null
 try {
+    $applicationSource = @'
+using System;
+using System.IO;
+using System.Reflection;
+
+public static class CoreFixtureApplication
+{
+    public static int Main(string[] args)
+    {
+        string executable = Assembly.GetExecutingAssembly().Location;
+        string labelPath = executable + ".label";
+        string exitCodePath = executable + ".exit-code";
+        string label = File.Exists(labelPath) ? File.ReadAllText(labelPath) : "final";
+        int exitCode = File.Exists(exitCodePath) ? Int32.Parse(File.ReadAllText(exitCodePath)) : 0;
+        string log = Environment.GetEnvironmentVariable("JAQ_TEST_LOG");
+        if (!String.IsNullOrEmpty(log))
+        {
+            File.AppendAllText(log, label + " " + String.Join(" ", args) + Environment.NewLine);
+        }
+        return exitCode;
+    }
+}
+'@
+    $addTypeArguments = @{
+        TypeDefinition = $applicationSource
+        Language = "CSharp"
+        OutputAssembly = $fixtureApplication
+        OutputType = "ConsoleApplication"
+    }
+    Add-Type @addTypeArguments
+
     . $jaqScript
-    Test-JaqAssetAndManifestContract
-    Test-JaqInstallSuccessAndChecksumFailure
-    Test-JaqSkipUnsupportedAndMoveFailure
+    Test-JaqAssetContract
+    Test-JaqInstallUsesLatestReleaseAndReturnsProvenPath
+    Test-JaqReusesProvenPathThenValidLocalFallback
+    Test-JaqUnsupportedAndFailedStageBoundaries
+    Test-CoreProvesToolsInOrderBeforePathDeployment
     Test-ProcessDeploymentPrependsLocalBinAndIsIdempotent
     Test-EquivalentLocalBinIsNotDuplicated
 }
 finally {
     Set-FixtureHome $originalHome
     [System.Environment]::SetEnvironmentVariable("Path", $originalPath, "Process")
+    [System.Environment]::SetEnvironmentVariable("JAQ_TEST_LOG", $originalJaqTestLog, "Process")
     Remove-Item -Path $suiteRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 

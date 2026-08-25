@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
-CORE_TARGETS=(core uv)
+CORE_TARGET=core
 FULL_DEPLOY_TARGETS=(zsh)
 
 contains_target() {
@@ -40,9 +40,7 @@ for deploy in "$SCRIPT_DIR"/*/deploy.sh; do
 done
 shopt -u nullglob
 
-for name in "${CORE_TARGETS[@]}"; do
-    validate_target "$name"
-done
+validate_target "$CORE_TARGET"
 
 # Use args if provided, otherwise deploy all
 if [ $# -gt 0 ]; then
@@ -58,9 +56,7 @@ else
 fi
 
 targets=()
-for name in "${CORE_TARGETS[@]}"; do
-    append_target_once "$name"
-done
+append_target_once "$CORE_TARGET"
 for name in "${selected[@]}"; do
     append_target_once "$name"
 done

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $rootDir = Split-Path $PSScriptRoot -Parent
-$deployScript = Join-Path $rootDir "uv\deploy.ps1"
+$uvLibrary = Join-Path $rootDir "core\uv.ps1"
 $powerShellCommand = Get-Command powershell -CommandType Application -ErrorAction Stop
 $suiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("dotfiles-uv-test-" + [System.Guid]::NewGuid())
 $fixtureApplication = Join-Path $suiteRoot "fixture-uv.exe"
@@ -88,7 +88,7 @@ exit ([int]$env:UV_TEST_INSTALLER_EXIT_CODE)
     $harnessSource = @'
 param(
     [Parameter(Mandatory = $true)]
-    [string]$DeployPath
+    [string]$LibraryPath
 )
 
 $ErrorActionPreference = "Stop"
@@ -101,6 +101,7 @@ function Invoke-WebRequest {
     )
 
     Copy-Item -Path $env:UV_TEST_INSTALLER_SOURCE -Destination $OutFile -Force
+    Write-Output "downloader-noise"
 }
 
 Set-Variable -Name HOME -Value $env:UV_TEST_HOME -Scope Global -Force
@@ -116,7 +117,9 @@ if ($env:UV_TEST_DEFINE_FUNCTION -eq "1") {
 
 $status = 0
 try {
-    . $DeployPath -DotfilesSetupChild
+    . $LibraryPath
+    $localBin = Join-Path $HOME ".local\bin"
+    Install-DotfilesUv -LocalBin $localBin | Write-Output
 }
 catch {
     [Console]::Error.WriteLine($_.Exception.Message)
@@ -145,7 +148,7 @@ exit $status
     }
 }
 
-function Invoke-UvDeploy {
+function Invoke-UvLibrary {
     param(
         [Parameter(Mandatory = $true)]
         $fixture,
@@ -196,8 +199,8 @@ function Invoke-UvDeploy {
             "Bypass",
             "-File",
             $fixture.Harness,
-            "-DeployPath",
-            $deployScript
+            "-LibraryPath",
+            $uvLibrary
         )
         Push-Location ([System.IO.Path]::GetTempPath())
         $previousErrorActionPreference = $ErrorActionPreference
@@ -228,7 +231,7 @@ function Test-ValidUvFastExitInvokesVersion {
     $pathUv = Join-Path $fixture.Bin "uv.exe"
     Install-TestApplication -Destination $pathUv -Label "path-valid" -ExitCode 0
 
-    $result = Invoke-UvDeploy -Fixture $fixture
+    $result = Invoke-UvLibrary -Fixture $fixture
     $log = Read-TestFile $fixture.Log
 
     Assert-Equal 0 $result.ExitCode "valid PATH uv should succeed"
@@ -241,10 +244,11 @@ function Test-BrokenPathUvCanBeRepairedByInstaller {
     $pathUv = Join-Path $fixture.Bin "uv.exe"
     Install-TestApplication -Destination $pathUv -Label "path-broken" -ExitCode 9
 
-    $result = Invoke-UvDeploy -Fixture $fixture
+    $result = Invoke-UvLibrary -Fixture $fixture
     $log = Read-TestFile $fixture.Log
 
     Assert-Equal 0 $result.ExitCode "broken PATH uv should be repaired"
+    Assert-Equal $fixture.LocalUv $result.Output "installed uv did not return only its exact path"
     Assert-Contains $log "path-broken --version" "broken PATH uv was not checked"
     Assert-Contains $log "installer exit 0" "installer did not run after the broken PATH uv"
     Assert-Contains $log "installed --version" "installed local uv was not proven"
@@ -259,7 +263,7 @@ function Test-BrokenPathUvFallsBackToValidLocalUv {
     Install-TestApplication -Destination $pathUv -Label "path-broken" -ExitCode 5
     Install-TestApplication -Destination $fixture.LocalUv -Label "local-valid" -ExitCode 0
 
-    $result = Invoke-UvDeploy -Fixture $fixture
+    $result = Invoke-UvLibrary -Fixture $fixture
     $log = Read-TestFile $fixture.Log
 
     Assert-Equal 0 $result.ExitCode "valid local uv should follow a broken PATH uv"
@@ -271,7 +275,7 @@ function Test-BrokenPathUvFallsBackToValidLocalUv {
 function Test-NonzeroInstallerFailsBeforeArtifactProbe {
     $fixture = New-UvFixture
 
-    $result = Invoke-UvDeploy -Fixture $fixture -InstallerExitCode 7
+    $result = Invoke-UvLibrary -Fixture $fixture -InstallerExitCode 7
     $log = Read-TestFile $fixture.Log
 
     if ($result.ExitCode -eq 0) {
@@ -284,7 +288,7 @@ function Test-NonzeroInstallerFailsBeforeArtifactProbe {
 function Test-NonApplicationUvDefinitionDoesNotSatisfyResolution {
     $fixture = New-UvFixture
 
-    $result = Invoke-UvDeploy -Fixture $fixture -DefineUvFunction
+    $result = Invoke-UvLibrary -Fixture $fixture -DefineUvFunction
     $log = Read-TestFile $fixture.Log
 
     Assert-Equal 0 $result.ExitCode "function-only uv should fall through to installation"
@@ -298,7 +302,7 @@ function Test-UnlaunchablePathUvFallsBackToInstaller {
     $pathUv = Join-Path $fixture.Bin "uv.exe"
     Install-UnlaunchableApplication -Destination $pathUv
 
-    $result = Invoke-UvDeploy -Fixture $fixture
+    $result = Invoke-UvLibrary -Fixture $fixture
     $log = Read-TestFile $fixture.Log
 
     Assert-Equal 0 $result.ExitCode "unlaunchable PATH uv should fall through to installation"
@@ -344,4 +348,4 @@ finally {
     Remove-Item -Path $suiteRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "uv deploy PowerShell tests passed"
+Write-Host "Core uv PowerShell tests passed"

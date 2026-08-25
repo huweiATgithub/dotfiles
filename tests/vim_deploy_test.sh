@@ -1669,12 +1669,17 @@ test_readme_does_not_claim_coc_release_branch_bug() {
     fi
 }
 
-test_readme_selective_deployment_mentions_core_uv() {
+test_readme_selective_deployment_mentions_single_core() {
     local readme="$ROOT_DIR/README.md"
 
-    assert_matches "$readme" '^\./setup\.sh[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core then uv, plus the named configs$'
-    assert_matches "$readme" '^\.\\setup\.ps1[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core then uv, plus the named configs$'
+    assert_matches "$readme" '^\./setup\.sh[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core, plus the named configs$'
+    assert_matches "$readme" '^\.\\setup\.ps1[[:space:]]+vim[[:space:]]+agents[[:space:]]*#[[:space:]]*deploy core, plus the named configs$'
     assert_not_contains "$readme" 'deploy only the named configs'
+    assert_contains "$readme" 'Core owns the common tools `jaq`, `uv`, and `pixi`.'
+    assert_contains "$readme" 'latest stable release'
+    assert_contains "$readme" 'reused immediately without a network or update check'
+    assert_contains "$readme" 'Core does not set or relocate `PIXI_HOME`.'
+    assert_not_contains "$readme" '## Uv'
 }
 
 test_readme_documents_linux_node_provider_resolution() {
@@ -1715,7 +1720,7 @@ test_readme_documents_setup_only_entrypoints() {
     assert_not_contains "$readme" 'or the sibling uv deployer'
     assert_contains "$readme" 'not a full deployment entrypoint'
     assert_contains "$readme" 'Top-level setup activates this policy immediately'
-    assert_contains "$readme" 'after top-level setup has deployed the core uv component'
+    assert_contains "$readme" 'after Core has established a proven uv command'
     assert_not_contains "$readme" '`vim/deploy.sh` expects network access'
 }
 
@@ -1792,7 +1797,7 @@ test_windows_batch_helper_quotes_paths_and_propagates_status
 test_python_provider_settings_are_consolidated
 test_neovim_remote_keeps_pkg_resources_compatible_setuptools
 test_readme_does_not_claim_coc_release_branch_bug
-test_readme_selective_deployment_mentions_core_uv
+test_readme_selective_deployment_mentions_single_core
 test_readme_documents_linux_node_provider_resolution
 test_readme_documents_windows_provider_runtime
 test_readme_documents_setup_only_entrypoints

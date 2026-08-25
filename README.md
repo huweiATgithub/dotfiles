@@ -1,50 +1,38 @@
 # Dotfiles
 
-A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (core, uv, zsh, vim, herdr, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (core, zsh, vim, herdr, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
 
 ## Deployment
 
 The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) are the only supported public deployment entrypoints. They discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
 
-Every invocation deploys its ordered core configs, `core` and then `uv`, before any other configs. A full Unix invocation deploys `zsh` next, then the remaining discovered components in discovery order. A selective Unix invocation preserves the requested order after `core` and `uv`; for example, `./setup.sh herdr` deploys only `core`, `uv`, and `herdr`, not the full Zsh component.
+Every invocation deploys `core` once before any other configs. A full Unix invocation deploys `zsh` next, then the remaining discovered components in discovery order. A selective Unix invocation preserves the requested order after `core`; for example, `./setup.sh herdr` deploys only `core` and `herdr`, not the full Zsh component.
 
-After `core` succeeds, setup activates the same core environment policy in the current deployment process so uv and every later deployer can resolve executables from the user-local binary directory. Core deploy scripts must exit quickly when their state is already current.
+After `core` succeeds, setup activates the same Core environment policy in the current deployment process so every later deployer can resolve executables from the user-local binary directory.
 
 Component deploy scripts are internal implementation files. Direct invocation is rejected before tool probes, installation, network access, or configuration mutation, with an error naming the corresponding top-level setup command.
 
 ```sh
 ./setup.sh              # deploy every config
-./setup.sh vim agents   # deploy core then uv, plus the named configs
+./setup.sh vim agents   # deploy core, plus the named configs
 ```
 
 ```powershell
 .\setup.ps1              # deploy every config
-.\setup.ps1 vim agents   # deploy core then uv, plus the named configs
+.\setup.ps1 vim agents   # deploy core, plus the named configs
 ```
 
 ## Core
 
-The [core](core) directory owns the shared user-local executable path: `$HOME/.local/bin` on Linux/macOS and `$HOME\.local\bin` on Windows.
+The [core](core) directory is the single foundational component. It owns the shared user-local executable path: `$HOME/.local/bin` on Linux/macOS and `$HOME\.local\bin` on Windows. Core owns the common tools `jaq`, `uv`, and `pixi`.
 
-When no executable `jaq` is already available in that user-local bin or on `PATH`, Core installs checksum-verified `jaq` 3.1.0 there from its pinned GitHub Release URL. Unix and Windows use the same repository-pinned [SHA-256 manifest](core/jaq-v3.1.0.sha256); an existing executable is reused rather than replaced or version-pinned.
+For each tool, a working application from `PATH` or the Core-owned directory is proven with its version command and reused immediately without a network or update check. A missing or unusable tool is installed from its upstream latest stable release into the Core-owned directory: jaq through its GitHub latest-release asset, uv through Astral's official standalone installer, and Pixi through its official shell installer on Linux/macOS or latest-release ZIP on Windows. Core disables upstream PATH/profile edits because it owns that policy.
+
+Pixi's executable destination is independent from its runtime-state home. Core does not set or relocate `PIXI_HOME`.
 
 On Linux/macOS, [core/deploy.sh](core/deploy.sh) deploys the sourceable PATH policy under `${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/core/` and maintains narrowly marked `dotfiles core` blocks in `$HOME/.bashrc` and `${ZDOTDIR:-$HOME}/.zshenv`. Content outside those markers remains user/tool-owned. On Windows, [core/deploy.ps1](core/deploy.ps1) adds the same directory to the user-scoped `Path` without editing PowerShell profiles.
 
 Top-level setup activates this policy immediately for its own deployment process. Persistent PATH and editor changes do not alter an already-running interactive shell: start a new shell or reload its startup file after deployment. Existing Windows processes must likewise be restarted to read updated user environment values.
-
-## Uv
-
-The [uv](uv) directory installs Astral's uv package manager as a core tool. It is a core config because other deploy scripts can rely on it for Python tooling.
-
-### Deployment
-
-#### Linux/macOS [uv/deploy.sh](uv/deploy.sh)
-
-The Linux/macOS deploy script exits immediately when `uv` is already available, otherwise installs uv into `$HOME/.local/bin` with the official standalone installer. It sets `UV_NO_MODIFY_PATH=1`, so the installer does not edit shell startup files.
-
-#### Windows [uv/deploy.ps1](uv/deploy.ps1)
-
-The Windows deploy script follows the same policy and installs `uv.exe` into `$HOME\.local\bin` with profile edits disabled.
 
 ## Vim
 
@@ -80,7 +68,7 @@ Vim/Neovim installation and provider environment/host creation are guarded. Pyth
 
 #### Windows [vim/deploy.ps1](vim/deploy.ps1)
 
-The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves and proves uv from `PATH` or `$HOME\.local\bin`, after top-level setup has deployed the core uv component, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
+The Windows deploy script installs Vim, Neovim, and Node through Scoop only when they are missing. After proving Neovim, it sets `EDITOR=nvim` in its deployment process and persists `EDITOR=nvim` in the Windows user environment; newly started processes receive the persisted value. It resolves and proves uv from `PATH` or `$HOME\.local\bin`, after Core has established a proven uv command, creates the dedicated Python environment at `%LOCALAPPDATA%\dotfiles\nvim-python` only when its interpreter is missing, and reconciles [requirements-neovim.txt](vim/requirements-neovim.txt) on every run.
 
 Deployment resolves and proves Node and its matching npm, derives the Node-provider JavaScript entrypoint from npm's global root, and installs the global `neovim` package only when that entrypoint is missing. It prepends the proven Node directory to the editor process `PATH` and writes `g:python3_host_prog`, `g:coc_node_path`, and `g:node_host_prog` to `$HOME\.vim\dotfiles-providers.vim`, with `g:node_host_prog` naming the JavaScript entrypoint.
 

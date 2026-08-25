@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+UV_LIBRARY="$ROOT_DIR/core/uv.sh"
 
 fail() {
     printf 'FAIL: %s\n' "$*" >&2
@@ -19,6 +20,15 @@ assert_not_contains() {
     local pattern=$2
     if grep -Fq -- "$pattern" "$file"; then
         fail "did not expect '$pattern' in $file"
+    fi
+}
+
+assert_equals() {
+    local expected=$1
+    local actual=$2
+    if [ "$expected" != "$actual" ]; then
+        printf 'Expected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
+        fail "values differ"
     fi
 }
 
@@ -43,9 +53,9 @@ EOF
     : > "$tmp/uv.log"
 
     UV_DEPLOY_TEST_LOG="$tmp/uv.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
+        bash -c '. "$1"; install_dotfiles_uv "$2"' bash "$UV_LIBRARY" "$tmp/home/.local/bin" > "$tmp/out"
 
-    assert_contains "$tmp/out" "uv already installed"
+    assert_equals "$tmp/bin/uv" "$(cat "$tmp/out")"
     assert_contains "$tmp/uv.log" "path-uv --version"
 }
 
@@ -84,9 +94,11 @@ INSTALL
 EOF
     chmod +x "$tmp/bin/curl"
 
-    UV_DEPLOY_TEST_LOG="$tmp/install.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
+    UV_DEPLOY_TEST_LOG="$tmp/install.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
+        bash -c '. "$1"; install_dotfiles_uv "$2"' bash "$UV_LIBRARY" "$tmp/home/.local/bin" > "$tmp/out"
 
     [ -x "$tmp/home/.local/bin/uv" ] || fail "uv was not installed to local bin"
+    assert_equals "$tmp/home/.local/bin/uv" "$(cat "$tmp/out")"
     assert_contains "$tmp/install.log" "curl -LsSf -o"
     assert_contains "$tmp/install.log" "UV_INSTALL_DIR=$tmp/home/.local/bin"
     assert_contains "$tmp/install.log" "UV_NO_MODIFY_PATH=1"
@@ -129,9 +141,9 @@ EOF
     chmod +x "$tmp/bin/curl"
 
     UV_DEPLOY_TEST_LOG="$tmp/deploy.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out"
+        bash -c '. "$1"; install_dotfiles_uv "$2"' bash "$UV_LIBRARY" "$tmp/home/.local/bin" > "$tmp/out"
 
-    assert_not_contains "$tmp/out" "uv already installed: $tmp/bin/uv"
+    assert_equals "$tmp/home/.local/bin/uv" "$(cat "$tmp/out")"
     assert_contains "$tmp/deploy.log" "broken-path-uv --version"
     assert_contains "$tmp/deploy.log" "installed-uv --version"
     [ -x "$tmp/home/.local/bin/uv" ] || fail "valid local uv was not installed"
@@ -168,7 +180,8 @@ EOF
 
     local status=0
     UV_DEPLOY_TEST_LOG="$tmp/deploy.log" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" \
-        "$ROOT_DIR/uv/deploy.sh" --dotfiles-setup-child > "$tmp/out" 2>&1 || status=$?
+        bash -c '. "$1"; install_dotfiles_uv "$2"' bash "$UV_LIBRARY" "$tmp/home/.local/bin" \
+        > "$tmp/out" 2>&1 || status=$?
 
     [ "$status" -ne 0 ] || fail "deploy succeeded with an installed uv that fails --version"
     assert_contains "$tmp/deploy.log" "broken-installed-uv --version"
@@ -179,4 +192,4 @@ test_uv_deploy_installs_to_local_bin_without_profile_edits
 test_uv_deploy_rejects_broken_path_uv_and_installs_valid_local_uv
 test_uv_deploy_fails_when_installed_uv_fails_version_probe
 
-printf 'uv deploy tests passed\n'
+printf 'Core uv tests passed\n'

@@ -13,17 +13,21 @@ if (-not $DotfilesSetupChild) {
 }
 
 $jaqScript = Join-Path $PSScriptRoot "jaq.ps1"
-$jaqManifest = Join-Path $PSScriptRoot "jaq-v3.1.0.sha256"
 . $jaqScript
+. "$PSScriptRoot\uv.ps1"
+. "$PSScriptRoot\pixi.ps1"
 
 $dotfilesLocalBin = Join-Path $HOME ".local\bin"
 New-Item -ItemType Directory -Path $dotfilesLocalBin -Force | Out-Null
 
-. "$PSScriptRoot\env.ps1"
-Install-DotfilesJaq -LocalBin $dotfilesLocalBin -ManifestPath $jaqManifest
+[string]$provenJaq = Install-DotfilesJaq -LocalBin $dotfilesLocalBin
+[string]$provenUv = Install-DotfilesUv -LocalBin $dotfilesLocalBin
+[string]$provenPixi = Install-DotfilesPixi -LocalBin $dotfilesLocalBin
 
 if ($EnvironmentTarget -eq "User") {
     $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
     $refinedPath = Add-DotfilesLocalBinToPath -PathValue $userPath -LocalBin $dotfilesLocalBin
     [System.Environment]::SetEnvironmentVariable("Path", $refinedPath, "User")
 }
+
+. "$PSScriptRoot\env.ps1"

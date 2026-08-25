@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 $available = Get-ChildItem -Path "$PSScriptRoot\*\deploy.ps1" | ForEach-Object {
     $_.Directory.Name
 }
-$coreTargets = @("core", "uv")
+$coreTarget = "core"
 $powerShellCommand = Get-Command powershell -CommandType Application -ErrorAction Stop
 
 function Test-DeployTarget($name) {
@@ -20,9 +20,7 @@ function Add-DeployTarget($name) {
     }
 }
 
-foreach ($name in $coreTargets) {
-    Test-DeployTarget $name
-}
+Test-DeployTarget $coreTarget
 
 # Use args if provided, otherwise deploy all
 if ($args.Count -gt 0) {
@@ -35,9 +33,7 @@ if ($args.Count -gt 0) {
 }
 
 $targets = @()
-foreach ($name in $coreTargets) {
-    Add-DeployTarget $name
-}
+Add-DeployTarget $coreTarget
 foreach ($name in $selected) {
     Add-DeployTarget $name
 }

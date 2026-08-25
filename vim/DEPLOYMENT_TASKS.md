@@ -4,9 +4,9 @@
 
 - [x] Modernize Linux Neovim installation and provider setup.
 - [x] Install Linux Neovim through the official prebuilt binary archive.
-- [x] Promote uv to a core deploy category that always runs before selected configs.
+- [x] Make the single Core component own uv before selected configs run.
 - [x] Use a dedicated Neovim Python environment and make Neovim select it reliably.
-- [x] Use uv, installed by the core uv component, to create/update the Neovim Python environment.
+- [x] Use uv, installed and proven by Core, to create/update the Neovim Python environment.
 - [x] Resolve Node, npm, and Node-provider paths on Linux and Windows.
 - [x] Fix Windows deployment caller-path bug and remove the hardcoded Python 3.12 DLL assumption.
 - [x] Rework Windows deployment to create the same `dotfiles-providers.vim` provider file as Linux.
@@ -16,7 +16,7 @@
 - [x] Implement yank-only OSC 52 clipboard behavior for Vim and Neovim without platform-specific fallbacks. Issue: https://github.com/huweiATgithub/dotfiles/issues/2
 - [x] Update and test README deployment notes.
 - [x] Guard repeatable installations and provider environment creation, and stop on checked deployment failures.
-- [x] Add cross-platform `core`, ordered before `uv`, to own the user-local-bin PATH and activate it for the current top-level setup process.
+- [x] Add cross-platform Core as the only foundational component, own the user-local-bin PATH, and activate it for the current top-level setup process.
 - [x] Persist the Neovim editor policy through the active Bash/Zsh startup file on Linux and the user environment on Windows; on Unix, also persist `vim`, `vi`, and `v` aliases to Neovim, with Zsh independently enforcing the editor result and an ordered `nvim > vim > vi` command fallback.
 - [x] Make `setup.sh` and `setup.ps1` the only supported public deployment entrypoints and reject direct component calls before probes or mutation. Issue: https://github.com/huweiATgithub/dotfiles/issues/3
 
