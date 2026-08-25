@@ -518,7 +518,7 @@ Run child-shell probes with inherited `EDITOR=vim` and `EDITOR=emacs`. Require f
 
 ```text
 EDITOR=nvim
-command -v nvim=/home/huwei/.local/bin/nvim
+command -v nvim=$HOME/.local/bin/nvim
 ```
 
 Run `nvim --headless +checkhealth +qall` or the repository's existing provider health probe and report any provider warnings that remain actionable.

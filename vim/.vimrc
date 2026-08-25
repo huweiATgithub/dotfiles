@@ -111,7 +111,7 @@ let g:rainbow_active = 1
 let g:tex_flavor = 'latex'
 if has("win32")
     """ In windows, let us configure the viewer through the general interface.
-    let g:vimtex_view_general_viewer = 'C:/Users/huwei/AppData/Local/SumatraPDF/SumatraPDF.exe'
+    let g:vimtex_view_general_viewer = expand('$LOCALAPPDATA/SumatraPDF/SumatraPDF.exe')
     let g:vimtex_view_general_options = '-reuse-instance -forward-search @tex @line @pdf'
     " Set the reverse search command in SumatraPDF
     " cmd /c for /F %i in ('type %UserProfile%\.vim\curnvimserver.txt') do %UserProfile%\Miniconda3\envs\vim\Scripts\nvr.exe --servername %i -c "normal! zzzv" +"%l" "%f"

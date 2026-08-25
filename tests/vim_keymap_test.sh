@@ -9,6 +9,12 @@ fail() {
     exit 1
 }
 
+test_vim_config_avoids_machine_specific_user_paths() {
+    if grep -En '([[:alpha:]]:[/\\]Users[/\\][^/\\]+|/home/[^/]+)' "$VIM_CONFIG"; then
+        fail "Vim configuration contains a machine-specific user path"
+    fi
+}
+
 make_vim_home() {
     local home=$1
     mkdir -p "$home/.vim/autoload"
@@ -148,6 +154,8 @@ run_editor_probe() {
     [ "$(cat "$result")" = PASS ] || fail "$editor_name probe did not report PASS"
     printf 'PASS: %s terminal Insert keymaps\n' "$editor_name"
 }
+
+test_vim_config_avoids_machine_specific_user_paths
 
 editors_run=0
 for editor_name in vim nvim; do
