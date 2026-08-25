@@ -8,6 +8,7 @@ if [ "$#" -ne 1 ] || [ "$1" != "--dotfiles-setup-child" ]; then
 fi
 shift
 SOURCE="$SCRIPT_DIR/AGENTS.md"
+CODEX_GH_RULE_SOURCE="$SCRIPT_DIR/codex/rules/gh-cli.rules"
 
 # Returns 0 if $1's git blob hash exists as an object in the dotfiles repo,
 # i.e. its content matches some version we have committed at any point.
@@ -43,6 +44,9 @@ deploy_file() {
 
 # Codex reads its global guidelines from ~/.codex/AGENTS.md.
 deploy_file "$SOURCE" "$HOME/.codex/AGENTS.md"
+
+# Codex loads user command rules from ~/.codex/rules/ at startup.
+deploy_file "$CODEX_GH_RULE_SOURCE" "$HOME/.codex/rules/gh-cli.rules"
 
 # Claude Code reads ~/.claude/CLAUDE.md and supports @path imports,
 # so point it at the canonical AGENTS.md instead of duplicating content.

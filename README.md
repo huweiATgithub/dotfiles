@@ -156,11 +156,12 @@ Deployment copies the repo-owned Zsh files to `$HOME/.config/dotfiles/zsh/`, wri
 The core component supplies `$HOME/.local/bin` through `.zshenv` before the repo-managed Zsh config loads. Zsh independently forces `EDITOR=nvim` whenever `nvim` is available; only when Neovim is unavailable does it preserve a non-empty inherited editor or default an empty value to `vim`. It separately selects the first available external command in `nvim`, `vim`, `vi` order, aliases lower-priority editor names to that selection, and maps `v` to it.
 
 ## Agents
-A global [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) so AI coding agents (Codex, Claude Code, etc.) pick up shared instructions in any project. Files are in the folder [agents](agents).
+Shared guidance and agent-specific configuration so AI coding agents (Codex, Claude Code, etc.) use the same managed defaults in any project. Files are in the folder [agents](agents).
 
 ### Configurations
 
 - [AGENTS.md](agents/AGENTS.md): global agent guidelines. Codex reads it directly at `~/.codex/AGENTS.md`. Claude Code reads `~/.claude/CLAUDE.md`, so deployment writes a one-line stub there (`@~/.codex/AGENTS.md`) that imports the canonical file and keeps a single source of content on disk.
+- [gh-cli.rules](agents/codex/rules/gh-cli.rules): Codex command policy that requires approval for direct GitHub CLI operations, including commands covered by narrower allow rules.
 
 ### Deployment
 
@@ -172,11 +173,13 @@ Each deploy compares the target to its expected content:
 
 #### Linux (Ubuntu) [agents/deploy.sh](agents/deploy.sh)
 
-The Linux deploy script deploys `AGENTS.md` to `~/.codex/AGENTS.md` and writes the Claude Code import stub to `~/.claude/CLAUDE.md`.
+The Linux deploy script deploys `AGENTS.md` to `~/.codex/AGENTS.md`, deploys `gh-cli.rules` to `~/.codex/rules/gh-cli.rules`, and writes the Claude Code import stub to `~/.claude/CLAUDE.md`.
 
 #### Windows [agents/deploy.ps1](agents/deploy.ps1)
 
-The Windows deploy script deploys `AGENTS.md` to `$HOME\.codex\AGENTS.md` and writes the Claude Code import stub to `$HOME\.claude\CLAUDE.md`.
+The Windows deploy script deploys `AGENTS.md` to `$HOME\.codex\AGENTS.md`, deploys `gh-cli.rules` to `$HOME\.codex\rules\gh-cli.rules`, and writes the Claude Code import stub to `$HOME\.claude\CLAUDE.md`.
+
+Restart Codex after deploying Agents so it reloads command rules.
 
 # Troubleshooting
 

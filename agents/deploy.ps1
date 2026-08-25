@@ -9,6 +9,7 @@ if (-not $DotfilesSetupChild) {
 }
 
 $Source = "$PSScriptRoot\AGENTS.md"
+$CodexGhRuleSource = "$PSScriptRoot\codex\rules\gh-cli.rules"
 
 # Returns $true if the file's git blob hash exists as an object in the
 # dotfiles repo, i.e. matches some version we have committed at any point.
@@ -51,6 +52,9 @@ function Deploy-File {
 
 # Codex reads its global guidelines from ~/.codex/AGENTS.md.
 Deploy-File -SourcePath $Source -TargetPath "$HOME\.codex\AGENTS.md"
+
+# Codex loads user command rules from ~/.codex/rules/ at startup.
+Deploy-File -SourcePath $CodexGhRuleSource -TargetPath "$HOME\.codex\rules\gh-cli.rules"
 
 # Claude Code reads ~/.claude/CLAUDE.md and supports @path imports,
 # so point it at the canonical AGENTS.md instead of duplicating content.

@@ -1,0 +1,16 @@
+# Require approval before any direct GitHub CLI operation leaves the sandbox.
+prefix_rule(
+    pattern = [["gh", "gh.exe", "/usr/bin/gh"]],
+    decision = "prompt",
+    justification = "GitHub CLI operations can read untrusted repository content, access credentials, or mutate remote state",
+    match = [
+        "gh auth status --hostname github.com",
+        "gh pr view 1 --repo octo-org/example-repo",
+        "gh issue create --repo someone/untrusted",
+        "gh.exe run view 1 --repo octo-org/example-repo",
+        "/usr/bin/gh api user",
+    ],
+    not_match = [
+        "git status",
+    ],
+)
