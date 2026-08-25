@@ -1,4 +1,7 @@
 # Managed by zsh/deploy.sh; deployed header records the checkout path.
 
+[character]
+vimcmd_symbol = "[▮](bold yellow)"
+
 [git_status]
 disabled = true

@@ -185,6 +185,7 @@ if command -v starship >/dev/null 2>&1; then
 fi
 
 if [[ -o interactive ]]; then
+    KEYTIMEOUT=10
     bindkey -M viins '^A' beginning-of-line
     bindkey -M viins '^E' end-of-line
     bindkey -M emacs '^A' beginning-of-line
