@@ -28,19 +28,21 @@ The test: Every changed line should trace directly to the user's request.
 
 ## Write Top-Down
 
-**Identify the role. Serve the container. Each detail earns its place.**
+**Establish the role. Order the ideas. Refine the prose.**
 
 When writing or editing docs,
 
-- Start from the largest scope whose purpose you can identify confidently — docset, doc, section, or paragraph.
-- "Identify confidently" means you can write the scope's purpose down in a clear sentence.
-- If a scope is too vague to identify confidently, zoom out to the next larger one.
-- If no scope yields a clear purpose, pause and ask the human to assign the role directly.
-- Identify the smaller unit's role from that context before writing or changing it.
-- Add only what serves that role; move or omit what belongs somewhere else.
-- Recurse only as far as needed. Stop when the local role is clear enough to decide.
+- Start at the largest relevant scope — docset, document, section, or paragraph — whose purpose you can state clearly.
+- Derive each child unit's role from its container, and identify the main point the unit must carry.
+- Recurse only as far as needed to make the next writing decision.
+- If a unit's role is unclear, zoom out. If no larger scope resolves it, ask the human to assign the role.
+- Treat the main points as a dependency graph. Put prerequisites before what depends on them, both between sections and within them.
+- Keep only material that serves its unit's role; move or omit what belongs elsewhere.
+- Before creating, removing, or materially reordering sections, confirm the proposed structure and each section's main point with the user.
+- Once the roles and order are sound, rewrite each unit for clarity, coherence, and flow.
+- Keep each paragraph focused on one coherent point.
 
-The test: Every detail serves the unit's role; every role comes from the next larger context.
+The test: Every unit has a clear role, every prerequisite precedes what depends on it, and every paragraph advances one coherent point.
 
 ## Parse, Don't Validate
 
