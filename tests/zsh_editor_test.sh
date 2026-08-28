@@ -139,6 +139,17 @@ keytimeout_after_sourcing_zsh_config_interactively() {
     ' zsh "$ZSH_CONFIG"
 }
 
+word_keybindings_after_sourcing_zsh_config_interactively() {
+    local home=$1
+    local path=$2
+
+    HOME="$home" PATH="$path" /usr/bin/zsh -f -i -c '
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins $'"'"'\e[1;5D'"'"'
+        bindkey -M viins $'"'"'\e[1;5C'"'"'
+    ' zsh "$ZSH_CONFIG"
+}
+
 test_editor_defaults_to_nvim_when_available() {
     local tmp
     tmp=$(mktemp -d)
@@ -369,6 +380,19 @@ test_interactive_keytimeout_is_shortened() {
     assert_equals "10" "$keytimeout"
 }
 
+test_interactive_ctrl_arrow_keys_move_by_word() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local bindings
+    bindings=$(word_keybindings_after_sourcing_zsh_config_interactively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^[[1;5D" backward-word\n"^[[1;5C" forward-word' \
+        "$bindings"
+}
+
 test_editor_defaults_to_nvim_when_available
 test_editor_falls_back_to_vim_when_nvim_is_missing
 test_editor_forces_nvim_over_inherited_editor_when_available
@@ -383,5 +407,6 @@ test_editor_aliases_bypass_preexisting_selected_aliases
 test_interactive_line_boundary_keybindings
 test_noninteractive_sourcing_preserves_line_boundary_keybindings
 test_interactive_keytimeout_is_shortened
+test_interactive_ctrl_arrow_keys_move_by_word
 
 printf 'zsh editor tests passed\n'

@@ -188,6 +188,8 @@ if [[ -o interactive ]]; then
     KEYTIMEOUT=10
     bindkey -M viins '^A' beginning-of-line
     bindkey -M viins '^E' end-of-line
+    bindkey -M viins $'\e[1;5D' backward-word
+    bindkey -M viins $'\e[1;5C' forward-word
     bindkey -M emacs '^A' beginning-of-line
     bindkey -M emacs '^E' end-of-line
 fi
