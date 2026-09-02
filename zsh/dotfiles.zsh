@@ -186,10 +186,27 @@ fi
 
 if [[ -o interactive ]]; then
     KEYTIMEOUT=10
+    autoload -Uz edit-command-line
+    zle -N edit-command-line
     bindkey -M viins '^A' beginning-of-line
     bindkey -M viins '^E' end-of-line
+    bindkey -M viins '^?' backward-delete-char
+    bindkey -M viins '^H' backward-delete-char
+    bindkey -M viins '^G' edit-command-line
     bindkey -M viins $'\e[1;5D' backward-word
     bindkey -M viins $'\e[1;5C' forward-word
+    if [[ -n "${terminfo[kdch1]}" ]]; then
+        bindkey -M viins "${terminfo[kdch1]}" delete-char
+    fi
+    if [[ -n "${terminfo[khome]}" ]]; then
+        bindkey -M viins "${terminfo[khome]}" beginning-of-line
+    fi
+    if [[ -n "${terminfo[kend]}" ]]; then
+        bindkey -M viins "${terminfo[kend]}" end-of-line
+    fi
+    if [[ -n "${terminfo[kcbt]}" ]]; then
+        bindkey -M viins "${terminfo[kcbt]}" reverse-menu-complete
+    fi
     bindkey -M emacs '^A' beginning-of-line
     bindkey -M emacs '^E' end-of-line
 fi

@@ -150,6 +150,41 @@ word_keybindings_after_sourcing_zsh_config_interactively() {
     ' zsh "$ZSH_CONFIG"
 }
 
+backspace_keybindings_after_sourcing_zsh_config_interactively() {
+    local home=$1
+    local path=$2
+
+    HOME="$home" PATH="$path" /usr/bin/zsh -f -i -c '
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins "^?"
+        bindkey -M viins "^H"
+    ' zsh "$ZSH_CONFIG"
+}
+
+terminfo_keybindings_after_sourcing_zsh_config_interactively() {
+    local home=$1
+    local path=$2
+
+    TERM=xterm-256color HOME="$home" PATH="$path" /usr/bin/zsh -f -i -c '
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins "${terminfo[kdch1]}"
+        bindkey -M viins "${terminfo[khome]}"
+        bindkey -M viins "${terminfo[kend]}"
+        bindkey -M viins "${terminfo[kcbt]}"
+    ' zsh "$ZSH_CONFIG"
+}
+
+edit_command_line_keybinding_after_sourcing_zsh_config_interactively() {
+    local home=$1
+    local path=$2
+
+    HOME="$home" PATH="$path" /usr/bin/zsh -f -i -c '
+        source "$1" >/dev/null 2>&1
+        bindkey -M viins "^G"
+        print -r -- "${widgets[edit-command-line]-missing}"
+    ' zsh "$ZSH_CONFIG"
+}
+
 test_editor_defaults_to_nvim_when_available() {
     local tmp
     tmp=$(mktemp -d)
@@ -393,6 +428,45 @@ test_interactive_ctrl_arrow_keys_move_by_word() {
         "$bindings"
 }
 
+test_interactive_backspace_deletes_across_vi_insert_boundary() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local bindings
+    bindings=$(backspace_keybindings_after_sourcing_zsh_config_interactively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^?" backward-delete-char\n"^H" backward-delete-char' \
+        "$bindings"
+}
+
+test_interactive_terminfo_editor_keys_match_omz() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local bindings
+    bindings=$(terminfo_keybindings_after_sourcing_zsh_config_interactively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^[[3~" delete-char\n"^[OH" beginning-of-line\n"^[OF" end-of-line\n"^[[Z" reverse-menu-complete' \
+        "$bindings"
+}
+
+test_interactive_ctrl_g_edits_command_line() {
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    local binding
+    binding=$(edit_command_line_keybinding_after_sourcing_zsh_config_interactively \
+        "$tmp/home" "/usr/bin:/bin")
+
+    assert_equals $'"^G" edit-command-line\nuser:edit-command-line' \
+        "$binding"
+}
+
 test_editor_defaults_to_nvim_when_available
 test_editor_falls_back_to_vim_when_nvim_is_missing
 test_editor_forces_nvim_over_inherited_editor_when_available
@@ -408,5 +482,8 @@ test_interactive_line_boundary_keybindings
 test_noninteractive_sourcing_preserves_line_boundary_keybindings
 test_interactive_keytimeout_is_shortened
 test_interactive_ctrl_arrow_keys_move_by_word
+test_interactive_backspace_deletes_across_vi_insert_boundary
+test_interactive_terminfo_editor_keys_match_omz
+test_interactive_ctrl_g_edits_command_line
 
 printf 'zsh editor tests passed\n'
