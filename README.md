@@ -92,7 +92,7 @@ The [herdr](herdr) directory configures the Herdr terminal workspace manager.
 
 ### Configurations
 
-- [config.toml](herdr/config.toml): disables onboarding, replaces tab rename with `prefix+,` and detach with `prefix+d`, adds Alt-Left/Alt-Right to the previous/next-tab actions and Ctrl-Alt-Left/Ctrl-Alt-Right to the move-tab actions, uses the built-in uppercase `B`/`E` Copy Mode WORD motions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
+- [config.toml](herdr/config.toml): disables onboarding, binds vertical split to `prefix+|` instead of `prefix+v`, replaces tab rename with `prefix+,` and detach with `prefix+d`, adds Alt-Left/Alt-Right to the previous/next-tab actions and Ctrl-Alt-Left/Ctrl-Alt-Right to the move-tab actions, uses the built-in uppercase `B`/`E` Copy Mode WORD motions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
 
 ### Deployment
 

@@ -1,6 +1,7 @@
 onboarding = false
 
 [keys]
+split_vertical = "prefix+|"
 rename_tab = "prefix+comma"
 detach = "prefix+d"
 previous_tab = ["prefix+p", "alt+left"]

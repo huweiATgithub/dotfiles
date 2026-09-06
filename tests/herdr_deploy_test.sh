@@ -159,6 +159,7 @@ test_herdr_deploy_writes_exact_active_config_and_new_zsh_block() {
 onboarding = false
 
 [keys]
+split_vertical = "prefix+|"
 rename_tab = "prefix+comma"
 detach = "prefix+d"
 previous_tab = ["prefix+p", "alt+left"]
