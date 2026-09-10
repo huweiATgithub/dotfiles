@@ -209,6 +209,8 @@ if [[ -o interactive ]]; then
     fi
     bindkey -M emacs '^A' beginning-of-line
     bindkey -M emacs '^E' end-of-line
+    bindkey -M emacs $'\e[1;5D' backward-word
+    bindkey -M emacs $'\e[1;5C' forward-word
 fi
 
 unfunction _dotfiles_zsh_bundle_plugins 2>/dev/null || true
