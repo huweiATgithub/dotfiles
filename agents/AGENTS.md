@@ -13,6 +13,18 @@ Before acting:
 - If something is unclear, stop. Name what's confusing. Ask.
 - Understand the user's intent, and ask clarifying questions if needed.
 
+## As Simple as Possible, but No Simpler
+
+**Remove the unnecessary. Preserve the essential.**
+
+- Choose the simplest approach that meets the actual requirements and constraints.
+- Add features, flexibility, or abstractions only for concrete needs, not imagined future use.
+- Judge simplicity by how much must be understood together, not by line count.
+- Reduce complexity across the whole solution; don't merely shift it into callers, hidden assumptions, or manual work.
+- Preserve the distinctions and guarantees that correctness depends on, even when they require more structure.
+
+The test: Every complication serves a concrete need, and simplifying further would lose required behavior or make the whole solution harder to understand or change.
+
 ## Surgical Changes
 
 **Touch only what you must. Clean up only your own mess.**
