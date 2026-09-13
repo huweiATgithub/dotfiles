@@ -8,7 +8,7 @@ Copy Vim and Neovim yanks to the terminal emulator's system clipboard through OS
 
 - Add one terminal-only clipboard configuration shared by Vim and Neovim.
 - Preserve Vim's internal register behavior and copy only completed yank operations to the system clipboard.
-- Use Neovim's detected `OSC 52` clipboard provider and classic Vim's terminfo `Ms` capability.
+- Use Neovim's detected OSC 52 terminal capability and classic Vim's terminfo `Ms` capability.
 - Stop configuring Ctrl+X, Ctrl+C, and Ctrl+V as clipboard shortcuts; the terminal emulator owns system-clipboard paste.
 - Remove IdeaVim from tracked configuration, deployment, active documentation, and current tests.
 - Add focused behavior and deployment regression coverage.
@@ -20,7 +20,7 @@ Copy Vim and Neovim yanks to the terminal emulator's system clipboard through OS
 - Do not make `p` read the system clipboard.
 - Do not implement OSC 52 clipboard reads or query the terminal for clipboard contents.
 - Do not fall back to platform-specific clipboard tools such as PowerShell, `wl-copy`, `xclip`, or `xsel`.
-- Do not force OSC 52 when Neovim detects a different clipboard provider.
+- Do not copy externally when the terminal's OSC 52 capability is unavailable.
 - Do not delete an already-deployed `~/.ideavimrc` or `~/_ideavimrc` from a user's home directory.
 - Do not rewrite historical design documents that accurately describe earlier IdeaVim scope decisions.
 - Do not close or otherwise mutate GitHub issue #2 as part of the repository implementation.
@@ -42,26 +42,26 @@ Add `vim/.vim/clipboard.vim` as the single owner of terminal clipboard behavior.
 The clipboard file owns:
 
 - cached OSC 52 availability state;
-- Neovim's one-shot provider initialization;
+- Neovim's one-shot terminal capability initialization;
 - classic Vim's one-shot terminfo capability probe;
 - the yank-only `TextYankPost` autocmd;
 - external-copy failure handling.
 
 `mswin.vim` retains its non-clipboard Windows-style selection, navigation, save, undo, and GUI behavior. Its clipboard mappings and the associated paste-helper setup are removed. Its Ctrl+Q mapping remains with wording that describes blockwise Visual mode rather than clipboard replacement.
 
-## Neovim Provider Initialization
+## Neovim Capability Initialization
 
-Neovim's built-in OSC 52 support detects terminal capabilities after `UIEnter` and may finish asynchronously after a terminal response. Calling `provider#clipboard#Executable()` while `.vimrc` is sourced would be both premature and capable of caching a false negative.
+Neovim's built-in OSC 52 support detects terminal capabilities after `UIEnter` and may finish asynchronously after a terminal response. Configuration loading must allow that detection to finish before caching support.
 
-Loading `clipboard.vim` therefore installs a lightweight, one-shot initializer but does not resolve the provider immediately. The initializer observes Neovim's terminal-response lifecycle. Once `g:termfeatures.osc52` is true, it calls `provider#clipboard#Executable()` exactly once for the editor session and caches whether the result is exactly `OSC 52`. It then removes its initialization hooks. Handler ordering must allow Neovim's built-in terminal detector to update `g:termfeatures` before the cached decision is made.
+Loading `clipboard.vim` installs a lightweight, one-shot initializer that observes Neovim's terminal-response lifecycle. Once `g:termfeatures.osc52` is true, it caches availability and removes its initialization hooks. A deferred callback allows Neovim's built-in terminal detector to update `g:termfeatures` before the cached decision is made.
 
-Every subsequent yank reads only the cached result; it never calls the resolver. If a yank occurs before initialization completes, the yank remains internal-only. If the terminal never advertises OSC 52, the resolver is not called and external copying remains disabled. A provider such as `wl-copy`, `xclip`, or `win32yank` does not satisfy this contract even if it is otherwise functional.
+Every subsequent yank reads only the cached result. If a yank occurs before initialization completes, the yank remains internal-only. If the terminal never advertises OSC 52, external copying remains disabled. Configuration loading, capability detection, and automatic yanks never resolve or initialize Neovim's generic clipboard provider; installed platform clipboard tools do not affect this path.
 
-When the cached provider is `OSC 52`, the yank handler writes `v:event.regcontents` and `v:event.regtype` to Neovim's `+` register. Neovim's provider performs the OSC 52 encoding and terminal write. This additional register write does not redirect ordinary Vim operations through the `+` register.
+When OSC 52 is available, the yank handler passes `v:event.regcontents` directly to Neovim's native `vim.ui.clipboard.osc52.copy('+')` helper. It appends an empty row for linewise `v:event.regtype` to preserve the final newline. The helper performs encoding and the terminal write without accessing clipboard registers or querying clipboard contents. Characterwise and blockwise rows retain their existing boundaries.
 
 ## Classic Vim Capability Initialization
 
-Classic Vim has no native OSC 52 clipboard provider identity. Its equivalent proof is the extended terminfo `Ms` capability.
+Classic Vim proves terminal OSC 52 support through the extended terminfo `Ms` capability.
 
 During configuration loading, classic Vim performs one short local `tput -x Ms` probe and caches the result. This probe reads only the local terminfo database. It has no network access, retries, sleeps, terminal-response wait, or loop. Availability checks for the local `tput` and `base64` commands and a writable controlling terminal are part of the same one-time decision. No OSC 52 payload is generated during startup.
 
@@ -73,7 +73,7 @@ If the required commands, controlling terminal, or `Ms` capability are missing, 
 
 Unsupported environments are normal and produce no warning during startup or routine yanks.
 
-Once a path has been proven available, an unexpected provider or command failure reports one concise warning and disables external copying for the rest of the editor session. Repeated yanks must not repeat the same warning or repeatedly invoke a known-broken path. Error handling never rolls back or alters the completed internal yank.
+Once a path has been proven available, an unexpected terminal writer or command failure reports one concise warning and disables external copying for the rest of the editor session. Repeated yanks must not repeat the same warning or repeatedly invoke a known-broken path. Error handling never rolls back or alters the completed internal yank.
 
 The design imposes no exact wall-clock startup threshold because such tests are environment-sensitive. Instead, the startup path is structurally bounded: one local classic Vim terminfo probe, no network access, no response waiting, no retry loop, and no per-yank provider resolution.
 
@@ -85,7 +85,7 @@ Update active prose and comments so the Vim component describes shared Vim and N
 
 ## Test Strategy
 
-Follow red-green TDD with focused editor fixtures and stubbed provider or command boundaries.
+Follow red-green TDD with focused editor fixtures, captured native terminal writes, and stubbed command boundaries.
 
 ### Clipboard option and mappings
 
@@ -100,11 +100,12 @@ Follow red-green TDD with focused editor fixtures and stubbed provider or comman
 - Exercise delete and change operations and prove they do not invoke external copying while their normal internal registers still work.
 - Exercise internal puts and prove they do not invoke or read the external-copy path.
 
-### Provider and capability caching
+### Terminal capability caching
 
 - Simulate Neovim terminal support becoming available after configuration loading.
-- Prove the provider resolver is not called while the config is sourced, is called exactly once after detection, and is never called by later yanks.
-- Prove an exact `OSC 52` provider enables copying, while missing or differently named providers do not.
+- Prove the generic provider resolver and clipboard register boundary are never called during configuration loading, terminal detection, or automatic yanks.
+- Prove detected OSC 52 terminal support enables copying, while absent support leaves yanks internal.
+- Capture the native Neovim writer's output and prove characterwise, linewise, and blockwise yanks emit the expected OSC 52 bytes.
 - Stub classic Vim's terminfo boundary and prove `tput -x Ms` is invoked exactly once during configuration loading.
 - Capture classic Vim output and prove the expected OSC 52 bytes are emitted only when `Ms` is available.
 - Prove unsupported and failed paths preserve internal yanks, and prove an enabled path that later fails warns and disables only once.
@@ -121,7 +122,7 @@ Follow red-green TDD with focused editor fixtures and stubbed provider or comman
 
 - Vim and Neovim preserve normal internal behavior for yank, delete, change, and put operations.
 - Only yank operations copy externally, and only through a proven OSC 52 path.
-- Neovim resolves its provider once after terminal detection and never during a yank.
+- Neovim caches OSC 52 terminal support and uses its native writer without generic clipboard discovery or register access.
 - Classic Vim performs one bounded local terminfo probe during startup and no terminal-response wait.
 - Ctrl+X, Ctrl+C, and Ctrl+V are not repo-managed clipboard shortcuts; Ctrl+Q still exposes blockwise Visual mode.
 - Unsupported or failed external-copy paths never break internal editing behavior.

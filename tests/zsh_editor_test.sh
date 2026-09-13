@@ -252,6 +252,31 @@ test_zsh_config_does_not_insert_local_bin() {
     assert_equals "$initial_path" "$sourced_path"
 }
 
+test_manual_path_discovery_is_deferred() {
+    local tmp actual
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+
+    actual=$(env -u MANPATH HOME="$tmp/home" PATH=/usr/bin:/bin /usr/bin/zsh -fi -c '
+        source "$1" >/dev/null 2>&1
+        /usr/bin/printenv MANPATH
+        command man -w zsh >/dev/null || exit 1
+    ' zsh "$ZSH_CONFIG")
+    assert_equals ':' "$actual"
+
+    actual=$(MANPATH='/custom/manuals:' HOME="$tmp/home" PATH=/usr/bin:/bin /usr/bin/zsh -fi -c '
+        source "$1" >/dev/null 2>&1
+        /usr/bin/printenv MANPATH
+    ' zsh "$ZSH_CONFIG")
+    assert_equals '/custom/manuals:' "$actual"
+
+    actual=$(env -u MANPATH HOME="$tmp/home" PATH=/usr/bin:/bin /usr/bin/zsh -f -c '
+        source "$1" >/dev/null 2>&1
+        print -r -- "${MANPATH:-empty}"
+    ' zsh "$ZSH_CONFIG")
+    assert_equals empty "$actual"
+}
+
 test_editor_aliases_prefer_nvim() {
     local tmp
     tmp=$(mktemp -d)
@@ -472,6 +497,7 @@ test_editor_falls_back_to_vim_when_nvim_is_missing
 test_editor_forces_nvim_over_inherited_editor_when_available
 test_editor_preserves_inherited_editor_when_nvim_is_missing
 test_zsh_config_does_not_insert_local_bin
+test_manual_path_discovery_is_deferred
 test_editor_aliases_prefer_nvim
 test_editor_aliases_fall_back_to_vim
 test_editor_aliases_fall_back_to_vi

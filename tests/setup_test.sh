@@ -243,6 +243,49 @@ EOF
     assert_equals $'core\nzsh' "$(cat "$tmp/deploy.log")"
 }
 
+test_setup_resolves_wsl_and_target_shell_once() {
+    local fixture_dir kernel configured_shell target expected
+    fixture_dir=$(mktemp -d)
+    trap 'rm -rf "$fixture_dir"' RETURN
+    make_setup_fixture "$fixture_dir"
+    mkdir -p "$fixture_dir/bin"
+    cat > "$fixture_dir/bin/uname" <<'EOF'
+#!/bin/sh
+[ "$*" = -r ] || exit 91
+printf 'called\n' >> "$WSL_SETUP_TEST_DETECTION_LOG"
+printf '%s\n' "$WSL_SETUP_TEST_KERNEL"
+EOF
+    cat > "$fixture_dir/core/deploy.sh" <<'EOF'
+#!/bin/sh
+[ "$*" = --dotfiles-setup-child ] || exit 97
+printf '%s' "$DOTFILES_WSL_SHELL" > "$WSL_SETUP_TEST_SHELL_LOG"
+EOF
+    chmod +x "$fixture_dir/bin/uname" "$fixture_dir/core/deploy.sh"
+
+    while IFS='|' read -r kernel configured_shell target expected; do
+        : > "$fixture_dir/detection.log"
+        if [ "$target" = full ]; then
+            set --
+        else
+            set -- "$target"
+        fi
+        PATH="$fixture_dir/bin:$PATH" SHELL="$configured_shell" \
+            WSL_SETUP_TEST_KERNEL="$kernel" \
+            WSL_SETUP_TEST_DETECTION_LOG="$fixture_dir/detection.log" \
+            WSL_SETUP_TEST_SHELL_LOG="$fixture_dir/shell.log" \
+            DEPLOY_LOG="$fixture_dir/deploy.log" "$fixture_dir/setup.sh" "$@" >/dev/null
+        assert_equals "$expected" "$(cat "$fixture_dir/shell.log")"
+        assert_equals called "$(cat "$fixture_dir/detection.log")"
+    done <<'EOF'
+6.6.87-microsoft-standard-WSL2|/usr/bin/bash|core|bash
+6.6.87-microsoft-standard-WSL2|/usr/bin/zsh|core|zsh
+6.6.87-microsoft-standard-WSL2|/usr/bin/bash|full|zsh
+4.4.0-Microsoft|/usr/bin/bash|zsh|zsh
+6.8.0-generic|/usr/bin/bash|core|
+23.5.0|/bin/zsh|full|
+EOF
+}
+
 test_setup_prepends_core_target_for_selected_deploy
 test_setup_runs_core_once_when_explicitly_requested
 test_setup_runs_core_first_for_full_deploy
@@ -255,5 +298,6 @@ test_setup_rejects_core_owned_tools_as_targets
 test_setup_runs_repeated_selected_targets_once
 test_setup_stops_when_selected_deploy_fails
 test_setup_stops_when_zsh_deploy_fails_during_full_run
+test_setup_resolves_wsl_and_target_shell_once
 
 printf 'setup tests passed\n'

@@ -61,9 +61,28 @@ for name in "${selected[@]}"; do
     append_target_once "$name"
 done
 
+# Resolve the WSL hook's target shell once, before any deployment changes.
+wsl_shell=
+case "$(uname -r)" in
+    *[Mm]icrosoft*)
+        if contains_target zsh "${targets[@]}"; then
+            wsl_shell=zsh
+        else
+            case "${SHELL:-}" in
+                bash|*/bash) wsl_shell=bash ;;
+                zsh|*/zsh) wsl_shell=zsh ;;
+                *)
+                    printf 'Error: unsupported configured shell for WSL PATH: %s\n' "${SHELL:-<unset>}" >&2
+                    exit 1
+                    ;;
+            esac
+        fi
+        ;;
+esac
+
 for name in "${targets[@]}"; do
     echo "Deploying $name"
-    "$SCRIPT_DIR/$name/deploy.sh" --dotfiles-setup-child
+    DOTFILES_WSL_SHELL="$wsl_shell" "$SCRIPT_DIR/$name/deploy.sh" --dotfiles-setup-child
     if [ "$name" = core ]; then
         # shellcheck source=core/env.sh
         . "$SCRIPT_DIR/core/env.sh"

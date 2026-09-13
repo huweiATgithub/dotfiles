@@ -2,21 +2,26 @@
 
 typeset -U path PATH
 
+if [[ -o interactive && -z "${MANPATH:-}" ]]; then
+    # Keep default manuals available, but defer their discovery until man is used.
+    export MANPATH=:
+fi
+
 if command -v nvim >/dev/null 2>&1; then
     export EDITOR="nvim"
 elif [[ -z "${EDITOR:-}" ]]; then
     export EDITOR="vim"
 fi
 
-if (( $+commands[nvim] )); then
+if whence -p nvim >/dev/null 2>&1; then
     # Escape the selected command so an existing alias cannot redirect these mappings.
     alias vim='\nvim'
     alias vi='\nvim'
     alias v='\nvim'
-elif (( $+commands[vim] )); then
+elif whence -p vim >/dev/null 2>&1; then
     alias vi='\vim'
     alias v='\vim'
-elif (( $+commands[vi] )); then
+elif whence -p vi >/dev/null 2>&1; then
     alias v='\vi'
 fi
 

@@ -402,6 +402,61 @@ test_invalid_markers_are_rejected_without_changes() {
     assert_invalid_target_unchanged reversed $'# <<< dotfiles core <<<\n# existing content\n# >>> dotfiles core >>>'
 }
 
+test_wsl_hook_targets_only_the_selected_interactive_shell() {
+    local selected_shell fixture_home config_home target_rc other_rc shell_bin initial_path actual_path
+    for selected_shell in bash zsh; do
+        fixture_home="$TMP_DIR/wsl-$selected_shell/home"
+        config_home="$fixture_home/config with 'quotes'"
+        mkdir -p "$fixture_home"
+        printf '%s' '# existing bash content' > "$fixture_home/.bashrc"
+        printf '%s' '# existing zsh content' > "$fixture_home/.zshrc"
+        if [ "$selected_shell" = bash ]; then
+            target_rc="$fixture_home/.bashrc"
+            other_rc="$fixture_home/.zshrc"
+        else
+            target_rc="$fixture_home/.zshrc"
+            other_rc="$fixture_home/.bashrc"
+        fi
+
+        HOME="$fixture_home" XDG_CONFIG_HOME="$config_home" ZDOTDIR="$fixture_home" \
+            DOTFILES_WSL_SHELL="$selected_shell" \
+            "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
+        assert_file "$config_home/dotfiles/core/wsl-path.sh"
+        cmp -s "$ROOT_DIR/core/wsl-path.sh" "$config_home/dotfiles/core/wsl-path.sh" || fail 'WSL script differs'
+        assert_equals 1 "$(grep -cF '# >>> dotfiles wsl path >>>' "$target_rc")"
+        assert_equals '# <<< dotfiles wsl path <<<' "$(tail -n 1 "$target_rc")"
+        assert_contains "$target_rc" "# existing $selected_shell content"
+        if grep -Fq '# >>> dotfiles wsl path >>>' "$other_rc" "$fixture_home/.zshenv"; then
+            fail 'WSL hook was installed outside the selected interactive shell'
+        fi
+        sh -n "$target_rc"
+        if shell_bin=$(type -P "$selected_shell"); then
+            initial_path="$fixture_home/.local/bin:/usr/bin:/bin"
+            actual_path=$(HOME="$fixture_home" ZDOTDIR="$fixture_home" PATH="$initial_path" \
+                "$shell_bin" -fc '. "$1"; command -v win >/dev/null || exit 1; printf "%s" "$PATH"' \
+                "$selected_shell" "$target_rc")
+            assert_equals "$initial_path" "$actual_path"
+        fi
+        cp "$target_rc" "$fixture_home/rc.saved"
+
+        HOME="$fixture_home" XDG_CONFIG_HOME="$config_home" ZDOTDIR="$fixture_home" \
+            DOTFILES_WSL_SHELL="$selected_shell" \
+            "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
+        cmp -s "$target_rc" "$fixture_home/rc.saved" || fail 'WSL hook changed on repeated deployment'
+    done
+}
+
+test_non_wsl_deployment_has_no_windows_hook() {
+    local fixture_home="$TMP_DIR/non-wsl/home"
+    HOME="$fixture_home" XDG_CONFIG_HOME="$fixture_home/.config" ZDOTDIR="$fixture_home" \
+        DOTFILES_WSL_SHELL= "$ROOT_DIR/core/deploy.sh" --dotfiles-setup-child
+    [ ! -e "$fixture_home/.config/dotfiles/core/wsl-path.sh" ] || fail 'Non-WSL deployment installed the Windows script'
+    [ ! -e "$fixture_home/.zshrc" ] || fail 'Non-WSL deployment created an interactive Zsh hook'
+    if grep -Fq '# >>> dotfiles wsl path >>>' "$fixture_home/.bashrc" "$fixture_home/.zshenv"; then
+        fail 'Non-WSL deployment installed a Windows hook'
+    fi
+}
+
 test_jaq_asset_matrix
 test_jaq_resolver_detects_musl
 test_jaq_installs_latest_and_reuses_proven_local_target
@@ -415,5 +470,7 @@ test_deploy_is_atomic_and_idempotent
 test_redeploy_preserves_unterminated_rc_files
 test_deploy_quotes_target_env_for_posix_shell
 test_invalid_markers_are_rejected_without_changes
+test_wsl_hook_targets_only_the_selected_interactive_shell
+test_non_wsl_deployment_has_no_windows_hook
 
 printf 'core deploy tests passed\n'

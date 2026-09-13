@@ -48,7 +48,9 @@ nnoremap <Leader>b :ls<CR>:b<Space>
 " Note that the plugin indentLine that showing vertical lines for indent is not compatible with vimtex 
 " Plugins are downloaded to ~/.vim/plugged
 call plug#begin('~/.vim/plugged')
-Plug 'preservim/nerdtree'
+Plug 'preservim/nerdtree', { 'on': ['NERDTree', 'NERDTreeToggle', 'NERDTreeExplore',
+            \ 'NERDTreeClose', 'NERDTreeFromBookmark', 'NERDTreeMirror', 'NERDTreeFind',
+            \ 'NERDTreeRefreshRoot', 'NERDTreeFocus', 'NERDTreeCWD'] }
 Plug 'vim-airline/vim-airline'
 Plug 'vim-airline/vim-airline-themes'
 Plug 'luochen1990/rainbow'
@@ -71,6 +73,27 @@ Plug 'preservim/nerdcommenter'
 Plug 'tpope/vim-commentary'
 Plug 'michaeljsmith/vim-indent-object'
 call plug#end()
+
+function! s:load_nerdtree_for_directory(path) abort
+    if !get(g:, 'NERDTreeHijackNetrw', 1) || !isdirectory(a:path)
+        return
+    endif
+    call plug#load('nerdtree')
+    if !exists('*nerdtree#checkForBrowse')
+        return
+    endif
+    silent! autocmd! FileExplorer
+    call nerdtree#checkForBrowse(a:path)
+endfunction
+
+augroup dotfiles_lazy_plugins
+    autocmd!
+    " Directory opens must activate NERDTree before netrw handles the buffer.
+    if !exists('g:loaded_nerd_tree')
+        autocmd BufEnter * nested call <SID>load_nerdtree_for_directory(expand('<amatch>'))
+    endif
+    autocmd User nerdtree autocmd! dotfiles_lazy_plugins BufEnter
+augroup END
 
 """ Plugin settings -----------------------
 let g:argtextobj_pairs="[:],(:),<:>"

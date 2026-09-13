@@ -18,7 +18,7 @@ assert_count() {
     [ "$actual" -eq "$expected" ] || fail "expected $expected '$pattern' entries in $file, got $actual"
 }
 
-write_nvim_provider() {
+write_nvim_boundary() {
     local runtime=$1
     mkdir -p "$runtime/autoload/provider"
     cat > "$runtime/autoload/provider/clipboard.vim" <<'VIM'
@@ -26,126 +26,165 @@ let g:loaded_clipboard_provider = 0
 
 function! provider#clipboard#Executable() abort
     let g:dotfiles_provider_resolutions += 1
-    return g:dotfiles_provider_name
+    throw 'clipboard executable discovery is forbidden'
 endfunction
 
 function! provider#clipboard#Call(method, args) abort
-    if a:method ==# 'set'
-        let g:dotfiles_provider_sets += 1
-        if get(g:, 'dotfiles_provider_set_fails', 0)
-            throw 'fixture clipboard write failure'
-        endif
-        call add(g:dotfiles_provider_payloads, deepcopy(a:args))
-    endif
-    return 0
+    let g:dotfiles_provider_calls += 1
+    throw 'generic clipboard provider calls are forbidden'
 endfunction
 VIM
 }
 
 write_nvim_probe() {
     local probe=$1
-    local provider_name=$2
-    local failing_copy=$3
-    cat > "$probe" <<VIM
+    cat > "$probe" <<'VIM'
 let g:dotfiles_provider_resolutions = 0
-let g:dotfiles_provider_sets = 0
-let g:dotfiles_provider_payloads = []
-let g:dotfiles_provider_name = '$provider_name'
-let g:dotfiles_provider_set_fails = $failing_copy
-execute 'set runtimepath^=' . fnameescape(\$DOTFILES_FAKE_RUNTIME)
+let g:dotfiles_provider_calls = 0
+let g:dotfiles_copy_calls = 0
+let g:dotfiles_osc52_payloads = []
+execute 'set runtimepath^=' . fnameescape($DOTFILES_FAKE_RUNTIME)
+
+lua << LUA
+vim.api.nvim_ui_send = function(sequence)
+    vim.g.dotfiles_copy_calls = vim.g.dotfiles_copy_calls + 1
+    if vim.env.DOTFILES_COPY_FAILS == '1' then
+        error('fixture terminal write failure')
+    end
+    local payloads = vim.g.dotfiles_osc52_payloads
+    payloads[#payloads + 1] = sequence
+    vim.g.dotfiles_osc52_payloads = payloads
+end
+LUA
 
 try
-    execute 'source ' . fnameescape(\$DOTFILES_CLIPBOARD_CONFIG)
-    execute 'source ' . fnameescape(\$DOTFILES_CLIPBOARD_CONFIG)
+    execute 'source ' . fnameescape($DOTFILES_CLIPBOARD_CONFIG)
+    execute 'source ' . fnameescape($DOTFILES_CLIPBOARD_CONFIG)
 catch
-    call writefile(['configuration error: ' . v:exception, 'at ' . v:throwpoint], \$DOTFILES_VIM_RESULT)
+    call writefile(['configuration error: ' . v:exception, 'at ' . v:throwpoint], $DOTFILES_VIM_RESULT)
     cquit
 endtry
+
+function! s:assert_payload(index, base64) abort
+    call assert_equal("\<Esc>]52;c;" . a:base64 . "\<Esc>\\", get(g:dotfiles_osc52_payloads, a:index, ''), 'wrong OSC 52 bytes for yank ' . a:index)
+endfunction
 
 call assert_equal('', &clipboard, 'clipboard option changed')
 call assert_equal(0, g:dotfiles_provider_resolutions, 'provider resolved while configuration loaded')
 
-let g:termfeatures = {'osc52': v:true}
+doautocmd UIEnter
+sleep 10m
+enew!
+call setline(1, 'before detection')
+normal! yy
+call assert_equal(0, g:dotfiles_copy_calls, 'yank copied before terminal support was detected')
+
+let g:termfeatures = {'osc52': str2nr($DOTFILES_HAS_OSC52) ? v:true : v:false}
 doautocmd TermResponse
 sleep 10m
-call assert_equal(1, g:dotfiles_provider_resolutions, 'provider was not resolved once after terminal detection')
-if '$provider_name' ==# 'OSC 52'
-    call assert_equal(2, g:loaded_clipboard_provider, 'late OSC 52 detection did not activate the provider')
-else
-    call assert_equal(0, g:loaded_clipboard_provider, 'non-OSC provider was activated')
-endif
 doautocmd TermResponse
 sleep 10m
-call assert_equal(1, g:dotfiles_provider_resolutions, 'provider resolution was not cached')
+call assert_equal(0, g:dotfiles_provider_resolutions, 'terminal detection searched clipboard executables')
+call assert_false(exists('g:loaded_clipboard_provider'), 'terminal detection initialized the generic provider')
 
 enew!
 call setline(1, 'alpha beta')
 normal! 0yiw
 call assert_equal('alpha', getreg('"'), 'word yank changed the unnamed register')
+call assert_equal('v', getregtype('"'), 'word yank changed register type')
+call assert_equal('alpha', getreg('0'), 'word yank changed the numbered yank register')
 
-if '$provider_name' ==# 'OSC 52' && !$failing_copy
-    call assert_equal(1, g:dotfiles_provider_sets, 'word yank did not copy exactly once')
-    call assert_equal([['alpha'], 'v', '+'], g:dotfiles_provider_payloads[0], 'word yank copied the wrong provider payload')
-elseif '$provider_name' !=# 'OSC 52'
-    call assert_equal(0, g:dotfiles_provider_sets, 'non-OSC provider received a yank')
+if $DOTFILES_HAS_OSC52 ==# '1' && $DOTFILES_COPY_FAILS !=# '1'
+    call assert_equal(1, g:dotfiles_copy_calls, 'word yank did not copy exactly once')
+    call s:assert_payload(0, 'YWxwaGE=')
+elseif $DOTFILES_HAS_OSC52 !=# '1'
+    call assert_equal(0, g:dotfiles_copy_calls, 'unsupported terminal received a yank')
 endif
 
-let copies_after_yank = g:dotfiles_provider_sets
+let copies_after_yank = g:dotfiles_copy_calls
 enew!
 call setline(1, 'alpha beta')
 normal! 0diw
 call assert_equal('alpha', getreg('"'), 'delete stopped using the unnamed register')
-call assert_equal(copies_after_yank, g:dotfiles_provider_sets, 'delete reached the clipboard provider')
+call assert_equal('alpha', getreg('-'), 'delete changed the small-delete register')
+call assert_equal(copies_after_yank, g:dotfiles_copy_calls, 'delete reached the terminal clipboard')
 
 enew!
 call setline(1, 'alpha beta')
 execute "normal! 0ciwchanged\<Esc>"
-call assert_equal(copies_after_yank, g:dotfiles_provider_sets, 'change reached the clipboard provider')
+call assert_equal(copies_after_yank, g:dotfiles_copy_calls, 'change reached the terminal clipboard')
 
 call setreg('"', 'internal')
 normal! p
-call assert_equal(copies_after_yank, g:dotfiles_provider_sets, 'put reached the clipboard provider')
+call assert_equal(copies_after_yank, g:dotfiles_copy_calls, 'put reached the terminal clipboard')
 
-if '$provider_name' ==# 'OSC 52' && !$failing_copy
+if $DOTFILES_HAS_OSC52 ==# '1' && $DOTFILES_COPY_FAILS !=# '1'
     enew!
     call setline(1, 'alpha beta')
+    let yank_register_before = getreg('0', 1, 1)
     normal! 0"ayiw
     call assert_equal('alpha', getreg('a'), 'named yank changed its target register')
-    call assert_equal(2, g:dotfiles_provider_sets, 'named yank did not copy exactly once')
+    call assert_equal(yank_register_before, getreg('0', 1, 1), 'named yank changed the numbered yank register')
+    call assert_equal(2, g:dotfiles_copy_calls, 'named yank did not copy exactly once')
+    call s:assert_payload(1, 'YWxwaGE=')
 
     enew!
     call setline(1, 'alpha beta')
     normal! yy
-    call assert_equal(3, g:dotfiles_provider_sets, 'line yank did not copy exactly once')
-    call assert_equal([['alpha beta', ''], 'V', '+'], g:dotfiles_provider_payloads[2], 'line yank copied the wrong provider payload')
+    call assert_equal("alpha beta\n", getreg('"'), 'line yank changed the unnamed register')
+    call assert_equal('V', getregtype('"'), 'line yank changed register type')
+    call assert_equal(3, g:dotfiles_copy_calls, 'line yank did not copy exactly once')
+    call s:assert_payload(2, 'YWxwaGEgYmV0YQo=')
 
     enew!
     call setline(1, 'alpha beta')
     normal! 0vey
-    call assert_equal(4, g:dotfiles_provider_sets, 'Visual yank did not copy exactly once')
+    call assert_equal(4, g:dotfiles_copy_calls, 'Visual yank did not copy exactly once')
+    call s:assert_payload(3, 'YWxwaGE=')
+
+    enew!
+    call setline(1, ['alpha', 'gamma'])
+    execute "normal! gg0\<C-v>jly"
+    call assert_equal(['al', 'ga'], getreg('"', 1, 1), 'block yank changed the unnamed register')
+    call assert_equal("\<C-v>2", getregtype('"'), 'block yank changed register type')
+    call assert_equal(5, g:dotfiles_copy_calls, 'block yank did not copy exactly once')
+    call s:assert_payload(4, 'YWwKZ2E=')
+
+    enew!
+    call setline(1, ['alpha', 'beta'])
+    normal! gg0vj$y
+    call assert_equal('v', getregtype('"'), 'multiline yank changed register type')
+    call assert_equal(6, g:dotfiles_copy_calls, 'multiline yank did not copy exactly once')
+    call s:assert_payload(5, 'YWxwaGEKYmV0YQ==')
 endif
 
-if '$provider_name' ==# 'OSC 52' && $failing_copy
+if $DOTFILES_HAS_OSC52 ==# '1' && $DOTFILES_COPY_FAILS ==# '1'
     enew!
     call setline(1, 'gamma delta')
     normal! 0yiw
-    call assert_equal(1, g:dotfiles_provider_sets, 'failed provider was invoked more than once')
+    call assert_equal('gamma', getreg('"'), 'failed copy altered the internal yank')
+    call assert_equal(1, g:dotfiles_copy_calls, 'failed copy was attempted more than once')
+    let warnings = filter(split(execute('messages'), "\n"), 'v:val =~# "dotfiles clipboard: OSC 52 copy failed"')
+    call assert_equal(1, len(warnings), 'failed copy did not warn exactly once')
 endif
 
-call assert_equal(1, g:dotfiles_provider_resolutions, 'yanks resolved the provider again')
+call assert_equal(0, g:dotfiles_provider_resolutions, 'automatic yanks searched clipboard executables')
+call assert_equal(0, g:dotfiles_provider_calls, 'automatic yanks accessed the generic provider')
+call assert_false(exists('g:loaded_clipboard_provider'), 'automatic yanks initialized the generic provider')
+call assert_equal('', &clipboard, 'automatic yanks changed the clipboard option')
 
 if !empty(v:errors)
-    call writefile(v:errors, \$DOTFILES_VIM_RESULT)
+    call writefile(v:errors, $DOTFILES_VIM_RESULT)
     cquit
 endif
-call writefile(['PASS'], \$DOTFILES_VIM_RESULT)
+call writefile(['PASS'], $DOTFILES_VIM_RESULT)
 qall!
 VIM
 }
 
 run_nvim_probe() {
     local name=$1
-    local provider_name=$2
+    local has_osc52=$2
     local failing_copy=${3:-0}
     local tmp runtime probe result output
     tmp=$(mktemp -d)
@@ -155,10 +194,11 @@ run_nvim_probe() {
     result="$tmp/result.txt"
     output="$tmp/nvim.out"
 
-    write_nvim_provider "$runtime"
-    write_nvim_probe "$probe" "$provider_name" "$failing_copy"
+    write_nvim_boundary "$runtime"
+    write_nvim_probe "$probe"
 
     if ! NVIM_LOG_FILE=/dev/null DOTFILES_FAKE_RUNTIME="$runtime" \
+        DOTFILES_HAS_OSC52="$has_osc52" DOTFILES_COPY_FAILS="$failing_copy" \
         DOTFILES_CLIPBOARD_CONFIG="$CLIPBOARD_CONFIG" DOTFILES_VIM_RESULT="$result" \
         nvim -Nu NONE -i NONE -n -es -S "$probe" >"$output" 2>&1; then
         [ ! -s "$result" ] || sed 's/^/nvim: /' "$result" >&2
@@ -310,9 +350,9 @@ command -v nvim >/dev/null 2>&1 || fail 'nvim is required'
 command -v vim >/dev/null 2>&1 || fail 'vim is required'
 command -v script >/dev/null 2>&1 || fail 'script is required for the classic Vim terminal fixture'
 
-run_nvim_probe 'Neovim OSC 52 yank behavior' 'OSC 52'
-run_nvim_probe 'Neovim rejects non-OSC providers' 'xclip'
-run_nvim_probe 'Neovim disables a failed OSC 52 provider' 'OSC 52' 1
+run_nvim_probe 'Neovim copies OSC 52 directly without provider discovery' 1
+run_nvim_probe 'Neovim ignores missing terminal OSC 52 support' 0
+run_nvim_probe 'Neovim disables a failed OSC 52 copy' 1 1
 run_classic_probe 'classic Vim OSC 52 yank behavior'
 run_classic_probe 'classic Vim preserves linewise yank boundaries' 0 0 1 1
 run_classic_probe 'classic Vim ignores missing Ms capability' 1

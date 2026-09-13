@@ -30,9 +30,11 @@ For each tool, a working application from `PATH` or the Core-owned directory is 
 
 Pixi's executable destination is independent from its runtime-state home. Core does not set or relocate `PIXI_HOME`.
 
-On Linux/macOS, [core/deploy.sh](core/deploy.sh) deploys the sourceable PATH policy under `${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/core/` and maintains narrowly marked `dotfiles core` blocks in `$HOME/.bashrc` and `${ZDOTDIR:-$HOME}/.zshenv`. Content outside those markers remains user/tool-owned. On Windows, [core/deploy.ps1](core/deploy.ps1) adds the same directory to the user-scoped `Path` without editing PowerShell profiles.
+On Linux/macOS, [core/deploy.sh](core/deploy.sh) deploys the sourceable PATH policy under `${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/core/` and maintains narrowly marked `dotfiles core` blocks in `$HOME/.bashrc` and `${ZDOTDIR:-$HOME}/.zshenv`. Setup detects WSL once and installs the `win` shell function in the selected shell's `.bashrc` or `.zshrc`: Zsh when deploying Zsh, otherwise the configured `$SHELL`. Shell startup only defines the function. Run `win` when Windows programs are needed; it reads Windows CMD's combined system and user PATH and appends missing entries after the existing PATH. The result applies to the current shell and its children, and repeated invocation adds no identical entries. Content outside managed markers remains user/tool-owned. On Windows, [core/deploy.ps1](core/deploy.ps1) adds the same directory to the user-scoped `Path` without editing PowerShell profiles.
 
-Top-level setup activates this policy immediately for its own deployment process. Persistent PATH and editor changes do not alter an already-running interactive shell: start a new shell or reload its startup file after deployment. Existing Windows processes must likewise be restarted to read updated user environment values.
+WSL's own PATH inheritance is configured separately. To start shells launched through `wsl.exe` with Linux-only paths, set `appendWindowsPath=false` under `[interop]` in `/etc/wsl.conf` and restart the distribution when convenient. The `win` function preserves paths inherited from its parent process.
+
+Top-level setup activates Core's user-local executable PATH immediately for its own deployment process. Persistent PATH and editor changes do not alter an already-running interactive shell: start a new shell or reload its startup file after deployment. Existing Windows processes must likewise be restarted to read updated user environment values.
 
 ## Vim
 
@@ -52,7 +54,7 @@ The [vim](vim) directory configures Vim and Neovim around shared Vim-compatible 
 
 The plugin manager is installed at `$HOME/.vim/autoload`, which is on Vim's default runtimepath and is added to Neovim by `init.vim`.
 
-The `clipboard` option remains empty, so deletes, changes, and puts retain Vim's internal register behavior. Completed yanks additionally copy to the system clipboard only when OSC 52 is proven: Neovim caches an exact `OSC 52` provider after terminal detection, while classic Vim performs one local `tput -x Ms` terminfo probe during startup. The configuration does not fall back to platform clipboard tools. Ctrl+V is not mapped by the repo; the terminal emulator owns native system-clipboard paste, and Ctrl+Q remains available for blockwise Visual mode.
+The `clipboard` option remains empty, so deletes, changes, and puts retain Vim's internal register behavior. Completed yanks additionally copy to the system clipboard only when OSC 52 is proven: Neovim uses its native OSC 52 writer directly after terminal capability detection, while classic Vim performs one local `tput -x Ms` terminfo probe during startup. Automatic yanks do not discover or invoke platform clipboard tools. Ctrl+V is not mapped by the repo; the terminal emulator owns native system-clipboard paste, and Ctrl+Q remains available for blockwise Visual mode.
 
 #### Linux (Ubuntu) [vim/deploy.sh](vim/deploy.sh)
 

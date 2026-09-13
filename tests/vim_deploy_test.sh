@@ -1719,7 +1719,7 @@ test_readme_documents_setup_only_entrypoints() {
     assert_not_contains "$readme" 'Making the top-level setup entrypoints the only supported public interface is deferred'
     assert_not_contains "$readme" 'or the sibling uv deployer'
     assert_contains "$readme" 'not a full deployment entrypoint'
-    assert_contains "$readme" 'Top-level setup activates this policy immediately'
+    assert_contains "$readme" "Top-level setup activates Core's user-local executable PATH immediately"
     assert_contains "$readme" 'after Core has established a proven uv command'
     assert_not_contains "$readme" '`vim/deploy.sh` expects network access'
 }

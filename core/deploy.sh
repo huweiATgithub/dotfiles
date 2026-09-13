@@ -21,6 +21,17 @@ BASHRC="$HOME/.bashrc"
 ZSHENV="${ZDOTDIR:-$HOME}/.zshenv"
 ANCHOR_BEGIN='# >>> dotfiles core >>>'
 ANCHOR_END='# <<< dotfiles core <<<'
+TARGET_WSL_ENV="$CONFIG_HOME/dotfiles/core/wsl-path.sh"
+WSL_RC=
+case "${DOTFILES_WSL_SHELL:-}" in
+    bash) WSL_RC="$BASHRC" ;;
+    zsh) WSL_RC="${ZDOTDIR:-$HOME}/.zshrc" ;;
+    '') ;;
+    *)
+        printf 'Error: unsupported WSL PATH shell: %s\n' "$DOTFILES_WSL_SHELL" >&2
+        exit 1
+        ;;
+esac
 
 quote_for_posix_shell() {
     local value=$1
@@ -31,18 +42,23 @@ quote_for_posix_shell() {
 }
 
 core_block() {
+    local target_env=$1
+    local begin=$2
+    local end=$3
     local quoted_target
 
-    quoted_target=$(quote_for_posix_shell "$TARGET_ENV")
-    printf '%s\n' "$ANCHOR_BEGIN"
+    quoted_target=$(quote_for_posix_shell "$target_env")
+    printf '%s\n' "$begin"
     printf 'if [ -r %s ]; then\n' "$quoted_target"
     printf '    . %s\n' "$quoted_target"
     printf '%s\n' 'fi'
-    printf '%s\n' "$ANCHOR_END"
+    printf '%s\n' "$end"
 }
 
 validate_managed_block() {
     local target=$1
+    local begin=$2
+    local end=$3
     local state
 
     if [ ! -e "$target" ]; then
@@ -55,7 +71,7 @@ validate_managed_block() {
         return 1
     fi
 
-    if ! state=$(awk -v begin="$ANCHOR_BEGIN" -v end="$ANCHOR_END" '
+    if ! state=$(awk -v begin="$begin" -v end="$end" '
         $0 == begin {
             begin_count++
             if (begin_count == 1) {
@@ -117,6 +133,10 @@ emit_without_managed_block() {
 
 deploy_block() {
     local target=$1
+    local target_env=${2:-$TARGET_ENV}
+    local begin=${3:-$ANCHOR_BEGIN}
+    local end=${4:-$ANCHOR_END}
+    local placement=${5:-prepend}
     local state
     local target_dir
     local backup
@@ -124,7 +144,7 @@ deploy_block() {
     local begin_line
     local end_line
 
-    if ! state=$(validate_managed_block "$target"); then
+    if ! state=$(validate_managed_block "$target" "$begin" "$end"); then
         return 1
     fi
 
@@ -146,7 +166,9 @@ deploy_block() {
     fi
 
     if ! {
-        core_block
+        if [ "$placement" = prepend ]; then
+            core_block "$target_env" "$begin" "$end"
+        fi
         case "$state" in
             missing)
                 ;;
@@ -161,6 +183,18 @@ deploy_block() {
     } > "$tmp"; then
         rm -f -- "$tmp"
         return 1
+    fi
+
+    if [ "$placement" = append ]; then
+        if ! {
+            if [ -s "$tmp" ] && [ -n "$(tail -c 1 -- "$tmp")" ]; then
+                printf '\n'
+            fi
+            core_block "$target_env" "$begin" "$end"
+        } >> "$tmp"; then
+            rm -f -- "$tmp"
+            return 1
+        fi
     fi
 
     if [ -f "$target" ] && cmp -s -- "$tmp" "$target"; then
@@ -201,3 +235,8 @@ PROVEN_PIXI=$(install_dotfiles_pixi "$LOCAL_BIN")
 deploy_file "$SOURCE_ENV" "$TARGET_ENV"
 deploy_block "$BASHRC"
 deploy_block "$ZSHENV"
+if [ -n "$WSL_RC" ]; then
+    deploy_file "$SCRIPT_DIR/wsl-path.sh" "$TARGET_WSL_ENV"
+    deploy_block "$WSL_RC" "$TARGET_WSL_ENV" \
+        '# >>> dotfiles wsl path >>>' '# <<< dotfiles wsl path <<<' append
+fi

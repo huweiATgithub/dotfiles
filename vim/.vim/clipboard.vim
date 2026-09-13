@@ -22,7 +22,11 @@ endfunction
 
 function! s:CopyWithNeovim(event) abort
     try
-        call setreg('+', a:event.regcontents, a:event.regtype)
+        let lines = copy(a:event.regcontents)
+        if a:event.regtype ==# 'V'
+            call add(lines, '')
+        endif
+        call luaeval("require('vim.ui.clipboard.osc52').copy('+')(_A)", lines)
     catch
         call s:DisableCopy('OSC 52 copy failed: ' . v:exception)
     endtry
@@ -75,35 +79,22 @@ augroup dotfiles_osc52_yank
 augroup END
 
 if has('nvim')
-    let s:nvim_provider_checked = v:false
-
-    function! s:ResolveNvimProvider(timer) abort
-        if s:nvim_provider_checked
-            return
-        endif
+    function! s:DetectNvimOsc52(timer) abort
         if !get(get(g:, 'termfeatures', {}), 'osc52', v:false)
             return
         endif
 
-        let s:nvim_provider_checked = v:true
-        try
-            let s:osc52_available = provider#clipboard#Executable() ==# 'OSC 52'
-            if s:osc52_available
-                let g:loaded_clipboard_provider = 2
-            endif
-        catch
-            call s:DisableCopy('provider detection failed: ' . v:exception)
-        endtry
+        let s:osc52_available = v:true
 
-        augroup dotfiles_osc52_provider_init
+        augroup dotfiles_osc52_capability_init
             autocmd!
         augroup END
     endfunction
 
-    augroup dotfiles_osc52_provider_init
+    augroup dotfiles_osc52_capability_init
         autocmd!
-        autocmd UIEnter * call timer_start(0, function('<SID>ResolveNvimProvider'))
-        autocmd TermResponse * call timer_start(0, function('<SID>ResolveNvimProvider'))
+        autocmd UIEnter * call timer_start(0, function('<SID>DetectNvimOsc52'))
+        autocmd TermResponse * call timer_start(0, function('<SID>DetectNvimOsc52'))
     augroup END
 else
     if has('unix') && executable('tput') && executable('base64') && filewritable('/dev/tty') == 1
