@@ -19,6 +19,10 @@ printf '%s\r\n' \
 EOF
 cat > "$TMP_DIR/bin/wslpath" <<'EOF'
 #!/bin/sh
+if [ "$*" = '-w /' ]; then
+    printf '%s\n' "${WSL_PATH_TEST_ROOT:-\\\\wsl.localhost\\Test-Distro\\}"
+    exit 0
+fi
 [ "$#" -eq 2 ] && [ "$1" = -u ] || exit 92
 case "$2" in
     'C:\Windows\System32') printf '/mnt/c/Windows/System32\n' ;;
@@ -61,6 +65,7 @@ for shell_name in sh bash zsh; do
         _dotfiles_imported_path=unchanged
         win || exit 93
         win || exit 93
+        [ "$(/bin/sh -c '\''printf "%s" "$WSL_DISTRO_NAME"'\'')" = Test-Distro ] || exit 93
         [ "$(path-priority-probe)" = linux ] || exit 93
         [ "$_dotfiles_imported_path" = unchanged ] || exit 93
         [ "${_dotfiles_cmd+x}${_dotfiles_windows_env+x}${_dotfiles_windows_path+x}${_dotfiles_cr+x}${_dotfiles_env_line+x}${_dotfiles_windows_dir+x}${_dotfiles_linux_dir+x}" = "" ] || exit 93
@@ -70,6 +75,26 @@ for shell_name in sh bash zsh; do
         printf 'FAIL: %s did not preserve and deduplicate system and user paths\n' "$shell_name" >&2
         exit 1
     fi
+
+    for windows_root in '\\wsl$\Custom Distro\' '\\wsl.localhost\Custom Distro\'; do
+        WSL_PATH_TEST_ROOT="$windows_root" PATH="$initial_path" "$shell_bin" -fc '
+            unset WSL_DISTRO_NAME
+            . "$1"
+            win || exit 93
+            [ "$WSL_DISTRO_NAME" = "Custom Distro" ] || exit 93
+        ' "$shell_name" "$ROOT_DIR/core/wsl-path.sh"
+    done
+
+    WSL_PATH_TEST_ROOT=invalid PATH="$initial_path" "$shell_bin" -fc '
+        . "$1"
+        WSL_DISTRO_NAME=Existing-Distro
+        win || exit 93
+        [ "$(/bin/sh -c '\''printf "%s" "$WSL_DISTRO_NAME"'\'')" = Existing-Distro ] || exit 93
+        unset WSL_DISTRO_NAME
+        before=$PATH
+        if win; then exit 93; fi
+        [ "$PATH" = "$before" ] && [ "${WSL_DISTRO_NAME+x}" = "" ] || exit 93
+    ' "$shell_name" "$ROOT_DIR/core/wsl-path.sh" 2> "$TMP_DIR/stderr"
 
     actual_path=$(WSL_PATH_TEST_CMD_FAIL=1 PATH="$initial_path" "$shell_bin" -fc '
         unset WSL_DISTRO_NAME WSL_INTEROP

@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 
 win() {
-    local _dotfiles_imported_path
+    local _dotfiles_imported_path _dotfiles_distro_name
     _dotfiles_imported_path=$(
         _dotfiles_cmd=$(command -v cmd.exe 2>/dev/null) ||
             _dotfiles_cmd=/mnt/c/Windows/System32/cmd.exe
@@ -54,6 +54,26 @@ EOF
         printf '%s\n' 'win: could not import Windows PATH; check WSL interoperability, wslpath, and iconv.' >&2
         return 1
     }
+    _dotfiles_distro_name=${WSL_DISTRO_NAME:-}
+    if [ -z "$_dotfiles_distro_name" ]; then
+        _dotfiles_distro_name=$(
+            _dotfiles_windows_root=$(wslpath -w /) || return 1
+            case "$_dotfiles_windows_root" in
+                '\\wsl.localhost\'*) _dotfiles_windows_root=${_dotfiles_windows_root#'\\wsl.localhost\'} ;;
+                '\\wsl$\'*) _dotfiles_windows_root=${_dotfiles_windows_root#'\\wsl$\'} ;;
+                *) return 1 ;;
+            esac
+            _dotfiles_windows_root=${_dotfiles_windows_root%\\}
+            case "$_dotfiles_windows_root" in
+                ''|*\\*) return 1 ;;
+            esac
+            printf '%s' "$_dotfiles_windows_root"
+        ) || {
+            printf '%s\n' 'win: could not identify the WSL distribution from wslpath -w /.' >&2
+            return 1
+        }
+    fi
     PATH=$_dotfiles_imported_path
-    export PATH
+    WSL_DISTRO_NAME=$_dotfiles_distro_name
+    export PATH WSL_DISTRO_NAME
 }
