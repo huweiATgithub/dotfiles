@@ -2,8 +2,11 @@
 set -euo pipefail
 
 ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+REAL_JAQ=$(command -v jaq)
 ANCHOR_BEGIN='# >>> dotfiles herdr >>>'
 ANCHOR_END='# <<< dotfiles herdr <<<'
+RUNNING_SERVER_STATUS='{"running":true,"compatible":true,"endpoint_compatible":true}'
+STOPPED_SERVER_STATUS='{"running":false}'
 
 fail() {
     printf 'FAIL: %s\n' "$*" >&2
@@ -64,6 +67,9 @@ esac
 EOF
     cat > "$bin_dir/jaq" <<'EOF'
 #!/usr/bin/env bash
+if [ "${1-}" = -ser ]; then
+    exec "$HERDR_REAL_JAQ" "$@"
+fi
 cat > "$JAQ_INPUT_LOG"
 printf '%s\n' "$@" > "$JAQ_ARGUMENT_LOG"
 found=0
@@ -117,6 +123,7 @@ run_hr() {
             HOME="$fixture/home" ZDOTDIR="$fixture/home" \
             PATH="$fixture/bin:/usr/bin:/bin" \
             HERDR_CALL_LOG="$fixture/herdr.calls" \
+            HERDR_REAL_JAQ="$REAL_JAQ" \
             JAQ_INPUT_LOG="$fixture/jaq.input" \
             JAQ_ARGUMENT_LOG="$fixture/jaq.arguments" \
             JAQ_LABEL_LOG="$fixture/jaq.label" \
@@ -368,10 +375,10 @@ test_hr_outside_running_creates_then_attaches() {
     make_runtime_fixture "$tmp"
     cwd="$tmp/foo.bar"
 
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' 'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' JAQ_RESULT=false
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" \
+        'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' JAQ_RESULT=false
 
-    assert_equals $'call\tstatus\tserver\ncall\tworkspace\tlist\ncall\tworkspace\tcreate\t--cwd\t'"$cwd"$'\t--label\tfoo_bar\t--focus\ncall\t' \
+    assert_equals $'call\tstatus\tserver\t--json\ncall\tworkspace\tlist\ncall\tworkspace\tcreate\t--cwd\t'"$cwd"$'\t--label\tfoo_bar\t--focus\ncall\t' \
         "$(cat "$tmp/herdr.calls")"
 }
 
@@ -382,10 +389,10 @@ test_hr_outside_stopped_delegates_to_bare_herdr() {
     make_runtime_fixture "$tmp"
     cwd="$tmp/foo.bar"
 
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: not running'
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$STOPPED_SERVER_STATUS"
 
-    assert_equals $'call\tstatus\tserver\ncall\t' "$(cat "$tmp/herdr.calls")"
-    [ ! -e "$tmp/jaq.input" ] || fail "stopped-server path invoked jaq"
+    assert_equals $'call\tstatus\tserver\t--json\ncall\t' "$(cat "$tmp/herdr.calls")"
+    [ ! -e "$tmp/jaq.input" ] || fail "stopped-server path checked workspace labels"
 }
 
 test_hr_propagates_status_failure_without_later_calls() {
@@ -396,20 +403,23 @@ test_hr_propagates_status_failure_without_later_calls() {
     cwd="$tmp/foo.bar"
 
     run_hr "$tmp" "$cwd" HERDR_SERVER_STATUS_CODE=47 \
-        'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' > "$tmp/output" 2>&1 || status=$?
+        "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" > "$tmp/output" 2>&1 || status=$?
 
     assert_equals 47 "$status"
-    assert_equals $'call\tstatus\tserver' "$(cat "$tmp/herdr.calls")"
+    assert_equals $'call\tstatus\tserver\t--json' "$(cat "$tmp/herdr.calls")"
 }
 
 test_hr_rejects_unrecognized_server_statuses() {
     local tmp cwd status output
     local outputs=(
-        $'status: running\ncompatible: no'
-        $'status: running\nstatus: not running\ncompatible: yes'
-        $'status: running\nstatus: running\ncompatible: yes'
-        $'status: unknown\ncompatible: yes'
+        '{"running":true,"compatible":false,"endpoint_compatible":true}'
+        '{"running":true,"compatible":true,"endpoint_compatible":false}'
+        '{"running":true}'
+        '{"running":"true","compatible":true,"endpoint_compatible":true}'
+        '{"compatible":true,"endpoint_compatible":true}'
+        "$RUNNING_SERVER_STATUS"$'\n'"$STOPPED_SERVER_STATUS"
+        ''
+        'not json'
     )
     for output in "${outputs[@]}"; do
         tmp=$(mktemp -d)
@@ -418,7 +428,7 @@ test_hr_rejects_unrecognized_server_statuses() {
         status=0
         run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$output" > "$tmp/output" 2>&1 || status=$?
         [ "$status" -ne 0 ] || fail "unrecognized server status succeeded: $output"
-        assert_equals $'call\tstatus\tserver' "$(cat "$tmp/herdr.calls")"
+        assert_equals $'call\tstatus\tserver\t--json' "$(cat "$tmp/herdr.calls")"
         rm -rf "$tmp"
     done
 }
@@ -430,13 +440,12 @@ test_hr_stops_when_workspace_list_fails() {
     make_runtime_fixture "$tmp"
     cwd="$tmp/foo.bar"
 
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' HERDR_WORKSPACE_LIST_STATUS=52 \
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" HERDR_WORKSPACE_LIST_STATUS=52 \
         'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' > "$tmp/output" 2>&1 || status=$?
 
     [ "$status" -ne 0 ] || fail "workspace-list failure succeeded"
-    assert_equals $'call\tstatus\tserver\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
-    [ ! -e "$tmp/jaq.input" ] || fail "workspace-list failure invoked jaq"
+    assert_equals $'call\tstatus\tserver\t--json\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
+    [ ! -e "$tmp/jaq.input" ] || fail "workspace-list failure checked workspace labels"
 }
 
 test_hr_stops_on_parser_failure_or_nonboolean_result() {
@@ -446,19 +455,19 @@ test_hr_stops_on_parser_failure_or_nonboolean_result() {
     make_runtime_fixture "$tmp"
     cwd="$tmp/foo.bar"
 
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' 'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" \
+        'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
         JAQ_STATUS=55 > "$tmp/output" 2>&1 || status=$?
     [ "$status" -ne 0 ] || fail "jaq failure succeeded"
-    assert_equals $'call\tstatus\tserver\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
+    assert_equals $'call\tstatus\tserver\t--json\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
 
     reset_runtime_logs "$tmp"
     status=0
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' 'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" \
+        'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
         JAQ_RESULT=null > "$tmp/output" 2>&1 || status=$?
     [ "$status" -ne 0 ] || fail "nonboolean jaq output succeeded"
-    assert_equals $'call\tstatus\tserver\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
+    assert_equals $'call\tstatus\tserver\t--json\ncall\tworkspace\tlist' "$(cat "$tmp/herdr.calls")"
 }
 
 test_hr_stops_when_workspace_create_fails() {
@@ -468,12 +477,12 @@ test_hr_stops_when_workspace_create_fails() {
     make_runtime_fixture "$tmp"
     cwd="$tmp/foo.bar"
 
-    run_hr "$tmp" "$cwd" 'HERDR_SERVER_STATUS_OUTPUT=status: running
-compatible: yes' 'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
+    run_hr "$tmp" "$cwd" "HERDR_SERVER_STATUS_OUTPUT=$RUNNING_SERVER_STATUS" \
+        'HERDR_WORKSPACE_JSON={"result":{"workspaces":[]}}' \
         JAQ_RESULT=false HERDR_WORKSPACE_CREATE_STATUS=61 > "$tmp/output" 2>&1 || status=$?
 
     assert_equals 61 "$status"
-    assert_equals $'call\tstatus\tserver\ncall\tworkspace\tlist\ncall\tworkspace\tcreate\t--cwd\t'"$cwd"$'\t--label\tfoo_bar\t--focus' \
+    assert_equals $'call\tstatus\tserver\t--json\ncall\tworkspace\tlist\ncall\tworkspace\tcreate\t--cwd\t'"$cwd"$'\t--label\tfoo_bar\t--focus' \
         "$(cat "$tmp/herdr.calls")"
 }
 

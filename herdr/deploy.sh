@@ -47,17 +47,15 @@ _dotfiles_herdr_create_workspace() {
 }
 
 _dotfiles_herdr_server_state() {
-    command awk '
-        $0 == "status: running" { running++; next }
-        $0 == "status: not running" { stopped++; next }
-        $0 == "compatible: yes" { compatible++; next }
-        /^status: / { other_status++; next }
-        /^compatible: / { other_compatible++; next }
-        END {
-            if (running == 1 && stopped == 0 && other_status == 0 && compatible == 1 && other_compatible == 0) { print "running"; exit 0 }
-            if (running == 0 && stopped == 1 && other_status == 0 && compatible == 0 && other_compatible == 0) { print "stopped"; exit 0 }
-            exit 1
-        }
+    command jaq -ser '
+        if length == 1 then .[0] else null end
+        | if .running == false then
+            "stopped"
+          elif .running == true
+            and .compatible == true and .endpoint_compatible == true then
+            "running"
+          else null
+          end
     '
 }
 
@@ -71,7 +69,7 @@ hr() {
         return
     fi
 
-    status_output=$(command herdr status server)
+    status_output=$(command herdr status server --json)
     status_code=$?
     if (( status_code != 0 )); then
         print -u2 -- 'Error: failed to inspect the Herdr server'
