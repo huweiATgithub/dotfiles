@@ -75,5 +75,6 @@ The test: Every property a function assumes is encoded in its input types, not i
 - Spawn subagents through the current agent system's built-in mechanism instead of invoking that same agent through its CLI.
 - Invoke an agent CLI only to cross agent systems, such as Claude Code calling Codex.
 - To launch a fresh subagent without inherited conversation context, use the built-in fresh-context option, such as Codex's `fork_turns="none"` or the platform's equivalent.
+- Prefer assigning each subagent one focused task with a clear scope. Keep unrelated work in separate assignments.
 
 The test: Same-system delegation uses built-in spawning; CLI invocation marks an intentional cross-system boundary.
