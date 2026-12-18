@@ -132,6 +132,7 @@ The [zsh](zsh) directory manages a Zsh login-shell setup with Antidote plugins a
 ### Configurations
 
 - [dotfiles.zsh](zsh/dotfiles.zsh): shell defaults, a Neovim-first `EDITOR` policy and ordered `nvim > vim > vi` command aliases that consume the core-provided user-local-bin PATH, Atuin-backed history, prompt fallback, completion setup, phased Antidote loading, and tool-generated Atuin/Starship/zoxide initialization.
+- [codex-key.zsh](zsh/codex-key.zsh) defines `codex-key` to edit and select local API keys. Run `codex-key --help` for the Codex provider configuration.
 - [.zsh_plugins.txt](zsh/.zsh_plugins.txt): version-controlled Antidote plugin manifest grouped by load phase.
 - [starship.toml](zsh/starship.toml): managed Starship config with repo status disabled.
 

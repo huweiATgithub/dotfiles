@@ -69,6 +69,8 @@ alert() {
     notify-send --urgency=low -i "$icon" "$message"
 }
 
+source "${${(%):-%x}:A:h}/codex-key.zsh"
+
 _dotfiles_zsh_config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/zsh"
 _dotfiles_zsh_plugins_file="$_dotfiles_zsh_config_dir/plugins.txt"
 _dotfiles_zsh_starship_config="$_dotfiles_zsh_config_dir/starship.toml"
