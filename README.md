@@ -22,6 +22,10 @@ Component deploy scripts are internal implementation files. Direct invocation is
 .\setup.ps1 vim agents   # deploy core, plus the named configs
 ```
 
+在 Linux/macOS 上运行 `./setup.sh skills`，通过已安装的 `skills` CLI 将 [skills/](skills/) 下的个人 Skill 安装到 Codex 用户目录 `~/.agents/skills/`。新增或修改 `skills/<name>/SKILL.md` 后重新运行即可。全量部署也包含此步骤。
+
+[check-git-outpost-before-pr-review-ci-push-or-sync](skills/check-git-outpost-before-pr-review-ci-push-or-sync/SKILL.md) 仅在明确要求使用 Git Outpost，或当前操作依赖 outpost 与源仓库的关系时加载 `$using-git-outpost`。请先安装 `gop`。如需安装上游 Skill，运行 `skills add OptimalCNC/git-outpost --skill using-git-outpost --agent codex --global --yes --copy`。
+
 ## Core
 
 The [core](core) directory is the single foundational component. It owns the shared user-local executable path: `$HOME/.local/bin` on Linux/macOS and `$HOME\.local\bin` on Windows. Core owns the common tools `jaq`, `uv`, and `pixi`.
