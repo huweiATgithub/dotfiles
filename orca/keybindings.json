@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "keybindings": {
+    "tab.previousAllTypes": ["Alt+ArrowLeft", "Mod+Shift+BracketLeft"],
+    "tab.nextAllTypes": ["Alt+ArrowRight", "Mod+Shift+BracketRight"],
+    "tab.moveLeft": ["Ctrl+Alt+ArrowLeft"],
+    "tab.moveRight": ["Ctrl+Alt+ArrowRight"],
+    "tab.rename": ["Ctrl+Shift+Comma"],
+    "terminal.splitRight": ["Ctrl+Shift+Backslash", "Ctrl+Shift+D"],
+    "worktree.history.back": ["Mod+Alt+Minus"],
+    "worktree.history.forward": ["Mod+Alt+Equal"],
+    "botItem.back": ["Alt+Shift+ArrowLeft"]
+  }
+}

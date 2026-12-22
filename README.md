@@ -1,12 +1,12 @@
 # Dotfiles
 
-A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (core, zsh, vim, herdr, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
+A collection of personal dotfiles with internal per-config deploy scripts. Each subdirectory holds one config (core, zsh, vim, orca, agents, ...) and its own `deploy.sh` (Linux/macOS) and/or `deploy.ps1` (Windows).
 
 ## Deployment
 
 The top-level `setup.sh` (Linux/macOS) and `setup.ps1` (Windows) are the only supported public deployment entrypoints. They discover every subdirectory containing a deploy script and run them. Pass config names as arguments for selective deployment.
 
-Every invocation deploys `core` once before any other configs. A full Unix invocation deploys `zsh` next, then the remaining discovered components in discovery order. A selective Unix invocation preserves the requested order after `core`; for example, `./setup.sh herdr` deploys only `core` and `herdr`, not the full Zsh component.
+Every invocation deploys `core` once before any other configs. A full Unix invocation deploys `zsh` next, then the remaining discovered components in discovery order. A selective Unix invocation preserves the requested order after `core`. `./setup.sh orca` deploys only `core` and `orca`.
 
 After `core` succeeds, setup activates the same Core environment policy in the current deployment process so every later deployer can resolve executables from the user-local binary directory.
 
@@ -92,42 +92,39 @@ The current plugin set stays Vim-compatible. If the Neovim config is split into 
 - `sirver/ultisnips` -> `LuaSnip` or native `vim.snippet`, after snippet compatibility is checked.
 - Duplicate commenting plugins (`nerdcommenter` and `vim-commentary`) -> keep one, or replace with a Lua commenting plugin during Neovim migration.
 
-## Herdr
+## Orca
 
-The [herdr](herdr) directory configures the Herdr terminal workspace manager.
+Use [Orca](orca) with a shared WSL2 Remote Server. Pair each desktop with that server to access its sessions. Each desktop reads its own shortcuts and terminal preferences.
 
 ### Configurations
 
-- [config.toml](herdr/config.toml): disables onboarding, binds vertical split to `prefix+|` instead of `prefix+v`, replaces tab rename with `prefix+,` and detach with `prefix+d`, adds Alt-Left/Alt-Right to the previous/next-tab actions and Ctrl-Alt-Left/Ctrl-Alt-Right to the move-tab actions, uses the built-in uppercase `B`/`E` Copy Mode WORD motions, keeps drag selection visible without copying, and raises host scrollback to 20,000,000 bytes.
+- [keybindings.json](orca/keybindings.json) defines the tab, split and navigation keys. The deployers merge them into the active platform in `~/.orca/keybindings.json`, preserve other actions and platforms, and back up changed files.
+- [or.zsh](orca/or.zsh) defines `or` for the current directory. It uses the local Orca runtime in WSL even when the shell inherits a remote target.
 
 ### Deployment
 
-#### Linux/macOS [herdr/deploy.sh](herdr/deploy.sh)
+#### WSL/Linux/macOS [deploy.sh](orca/deploy.sh) and Windows [deploy.ps1](orca/deploy.ps1)
 
-The Linux/macOS deploy script requires an existing Herdr installation and validates the tracked configuration before changing either managed target. It atomically deploys the config to `${XDG_CONFIG_HOME:-$HOME/.config}/herdr/config.toml` and maintains one `# >>> dotfiles herdr >>>` / `# <<< dotfiles herdr <<<` block in `${ZDOTDIR:-$HOME}/.zshrc`. Marker-free Zsh content is preserved and backed up once; an existing valid block is replaced in place, while malformed markers stop deployment before either target changes.
+In WSL, run `./setup.sh orca` to install `or` in Zsh and update `%USERPROFILE%\.orca\keybindings.json` on the Windows host. If Windows interop is unavailable, setup installs `or` and prints a warning. In that case and on other Windows computers, run `.\setup.ps1 orca` on the desktop. On native Linux and macOS, `./setup.sh orca` installs both components locally.
 
-The managed block defines the Zsh-only `hr` function. Its workspace label is the current directory's basename with each `.` changed to `_`. Existing labels are normalized the same way, so a duplicate warns and exits nonzero without creating, focusing, or attaching. Inside Herdr, `hr` lists workspaces and creates a focused workspace for the current directory without launching a nested UI. Outside Herdr, it inspects the default server: a compatible running server gets the new workspace and then opens Herdr, while a stopped server delegates startup and workspace selection to bare `herdr`. Status, listing, parsing, and creation failures stop the flow instead of attaching after a partial operation.
+If Orca is already open, go to **Settings → Keyboard shortcuts** and select **Reload from disk** from the menu next to **Edit file in Orca**. In each desktop profile choose **Settings → Terminal → Scrollback rows → Custom** and enter `30000`. Keep the Orca-first shortcut policy. Setup leaves desktop profile preferences unchanged.
 
-### Migration from tmux
+The Unix deployer backs up `${ZDOTDIR:-$HOME}/.zshrc` when replacing the old Herdr block or appending the first Orca block. Duplicate or mismatched markers stop deployment. Start a new Zsh session to use `or`. It needs the Orca CLI (`orca-ide` on Linux) and starts an unavailable WSL service via `systemctl --user start orca-serve.service`. For the project-local agent skill run `orca-ide skills install --local --agent universal --skill orca-cli`.
 
-The repository no longer deploys tmux. The removed settings map to Herdr as follows:
+### Migration from Herdr and tmux
 
-| Removed tmux setting | Herdr disposition |
+`or` registers the current directory and requests a focused terminal. It replaces dots in the directory name with underscores. An existing local path or matching normalized workspace name stops creation. A Git root with a `.git` directory becomes a Git project. Subdirectories, ordinary folders and linked checkouts use folder mode so the terminal starts in the requested directory without creating a checkout or revealing sibling worktrees. On a headless server the terminal may open in the background. Use Ctrl+K on the paired desktop to find it by name.
+
+| Previous behavior | Orca on Windows/Linux |
 | --- | --- |
-| `mode-keys vi` | Built-in vi copy mode. |
-| `mouse on` | Built-in mouse capture. |
-| `history-limit 30000` | `[advanced] scrollback_limit_bytes = 20000000`. |
-| Alt-Left/Right previous/next window | `[keys] previous_tab` and `next_tab`. |
-| Ctrl-Alt-Left/Right window swap | `[keys] move_tab_previous` and `move_tab_next`. |
-| `v`, `V`, `y`, and Enter copy-mode bindings | Built-in copy-mode keys. |
-| `Ctrl-v` rectangle toggle | Migration checklist: rectangular selection unsupported. |
-| `MouseDragEnd1Pane` stop selection | Approximated by `copy_on_select = false`, leaving drag selection visible. |
-| `MouseDown1Pane` clear selection | Built-in later-left-click clearing behavior. |
-| `MouseDown3Pane` copy selection | Migration checklist: direct right-click copy unsupported; plain right-click opens Herdr's pane menu. |
-
-- [ ] Complete the copy-selection workflow: retain useful drag selection, add an explicit/right-click copy action, and recover `Ctrl-v` rectangular selection when Herdr exposes suitable behavior; track [Herdr discussion #2112](https://github.com/herdrdev/herdr/discussions/2112).
-- [ ] Add `f{char}` as part of Vim-style find-character motions in Copy Mode; track [Herdr discussion #1350](https://github.com/herdrdev/herdr/discussions/1350).
-- [ ] Support independent workspace views for multiple clients attached to one server instead of one mirrored UI; track [Herdr discussion #651](https://github.com/herdrdev/herdr/discussions/651).
+| `Alt+←/→` or `prefix+p/n` | `Alt+←/→` switches tabs across types. The editor and browser can use these keys for local navigation. |
+| `Ctrl+Alt+←/→` | Move the tab left or right. Workspace history uses `Ctrl+Alt+-/=`. Bot Back uses `Alt+Shift+←`. |
+| `prefix+\|` | `Ctrl+Shift+\` or `Ctrl+Shift+D` splits to the right. |
+| `prefix+,` | `Ctrl+Shift+,` renames the tab. |
+| `prefix+d` | Disconnect the client to leave the remote session running. Closing a terminal tab can end its shell. |
+| Drag selection and vi Copy Mode | Select with the mouse and copy with `Ctrl+Shift+C`. Herdr's vi motions and copy-mode keys have no direct mapping. |
+| 20,000,000 bytes of history | Use 30,000 terminal rows per pane, matching the former tmux limit. |
+| Pane history | Reconnect to live Orca terminals. Older Herdr sessions and pane history stay in Herdr. |
 
 ## Zsh
 

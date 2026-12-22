@@ -21,12 +21,12 @@ make_setup_fixture() {
     local fixture=$1
     mkdir -p \
         "$fixture/core" "$fixture/zsh" \
-        "$fixture/vim" "$fixture/agents" "$fixture/herdr"
+        "$fixture/vim" "$fixture/agents" "$fixture/orca"
     cp "$ROOT_DIR/setup.sh" "$fixture/setup.sh"
     cp "$ROOT_DIR/core/env.sh" "$fixture/core/env.sh"
     chmod +x "$fixture/setup.sh"
 
-    for name in core zsh vim agents herdr; do
+    for name in core zsh vim agents orca; do
         cat > "$fixture/$name/deploy.sh" <<EOF
 #!/usr/bin/env bash
 if [ "\$#" -ne 1 ] || [ "\$1" != "--dotfiles-setup-child" ]; then
@@ -69,7 +69,7 @@ test_setup_runs_core_first_for_full_deploy() {
     make_setup_fixture "$tmp"
     DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" >/dev/null
 
-    assert_equals $'core\nzsh\nagents\nherdr\nvim' "$(cat "$tmp/deploy.log")"
+    assert_equals $'core\nzsh\nagents\norca\nvim' "$(cat "$tmp/deploy.log")"
 }
 
 test_setup_does_not_add_zsh_to_selected_deploy() {
@@ -78,9 +78,9 @@ test_setup_does_not_add_zsh_to_selected_deploy() {
     trap 'rm -rf "$tmp"' RETURN
 
     make_setup_fixture "$tmp"
-    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" herdr >/dev/null
+    DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" orca >/dev/null
 
-    assert_equals $'core\nherdr' "$(cat "$tmp/deploy.log")"
+    assert_equals $'core\norca' "$(cat "$tmp/deploy.log")"
 }
 
 test_setup_activates_core_environment_for_selected_deployer() {
@@ -159,7 +159,7 @@ test_setup_rejects_removed_tmux_target() {
     local tmp expected
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' RETURN
-    expected="Error: unknown config 'tmux'. Available: agents core herdr vim zsh"
+    expected="Error: unknown config 'tmux'. Available: agents core orca vim zsh"
 
     make_setup_fixture "$tmp"
     if DEPLOY_LOG="$tmp/deploy.log" "$tmp/setup.sh" tmux >"$tmp/setup.out" 2>&1; then
