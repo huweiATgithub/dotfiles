@@ -26,6 +26,8 @@ Component deploy scripts are internal implementation files. Direct invocation is
 
 [check-git-outpost-before-pr-review-ci-push-or-sync](skills/check-git-outpost-before-pr-review-ci-push-or-sync/SKILL.md) 仅在明确要求使用 Git Outpost，或当前操作依赖 outpost 与源仓库的关系时加载 `$using-git-outpost`。请先安装 `gop`。如需安装上游 Skill，运行 `skills add OptimalCNC/git-outpost --skill using-git-outpost --agent codex --global --yes --copy`。
 
+单独调用 [`$handoff-to-orca`](skills/handoff-to-orca/SKILL.md) 即可从当前对话提取任务，准备 Git Outpost 和 Orca 工作区，并按 `$handoff` 的约定将交接全文填入 Codex Chat，供用户审阅后发送。自动填入草稿需要 WSL 能访问已配对的 Windows Orca 桌面，否则在当前对话中提供 Prompt。
+
 ## Core
 
 The [core](core) directory is the single foundational component. It owns the shared user-local executable path: `$HOME/.local/bin` on Linux/macOS and `$HOME\.local\bin` on Windows. Core owns the common tools `jaq`, `uv`, and `pixi`.

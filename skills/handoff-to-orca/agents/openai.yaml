@@ -1,0 +1,5 @@
+interface:
+  display_name: "交接任务到 Orca"
+  short_description: "从当前对话提取任务，准备 Git Outpost 和 Orca 工作区，预填可审阅的交接 Prompt"
+policy:
+  allow_implicit_invocation: false
